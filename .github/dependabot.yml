@@ -26,3 +26,6 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # ruff 0.x: a minor version adds lint rules. Pinned in pyproject.toml; upgrade by hand.
+      - dependency-name: "ruff"
+        update-types: ["version-update:semver-minor"]
