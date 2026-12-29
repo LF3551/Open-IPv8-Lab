@@ -13,6 +13,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Section 4.2 and the drop-on-receipt rule for the system space (224 and 255)
 - `IPv8Address.parse()` accepts the -04 locator; new `route_number`, `local_address`, `locator`,
   `to_locator()`, `route_space` and `rn_block` on `IPv8Address`. Existing notations and `str()` are unchanged.
+- draft-thain-ipv8-04 packet in `ipv8lab.shim`: the 12-octet shim (Version, reserved bits, 24-bit
+  Cost Factor, Source and Destination Route Number) in front of an unchanged IPv4 packet; the receive
+  rules (a shim with another Version or a system-space Route Number is dropped, reserved bits and
+  Cost Factor ignored); 8-over-4 with IPv4 Protocol 253; the wire rule and EtherType 0x88B5; MTU
+  overheads (12 octets native, 32 for 8-over-4); a small RFC 791 / RFC 1071 IPv4 builder and parser.
+  The -02 28-octet header in `ipv8lab.packet` is unchanged.
 
 ## [0.13.0] — 2026-05-17
 
