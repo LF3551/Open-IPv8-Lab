@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import ipaddress
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from ipv8lab import locator
@@ -170,6 +171,7 @@ class _Binding:
     la: int
     handle: int
     last_used_s: float
+    hold_until_s: float | None = None
 
 
 @dataclass
@@ -179,6 +181,8 @@ class HandlePool:
     interface: str
     binding_idle_s: float = 300.0
     size: int = HANDLES_PER_INTERFACE
+    in_use: Callable[[], frozenset[int]] = field(default=lambda: frozenset())
+    """Handles XLATE8 entries still use; set by the translator holding them."""
     _by_key: dict[tuple[str, int, int], _Binding] = field(default_factory=dict)
     _by_handle: dict[int, _Binding] = field(default_factory=dict)
     _next: int = 0
@@ -188,7 +192,7 @@ class HandlePool:
             raise ValueError(f"Pool size must be 1-{HANDLES_PER_INTERFACE}")
 
     @property
-    def in_use(self) -> int:
+    def bound(self) -> int:
         return len(self._by_handle)
 
     def answer(
@@ -202,12 +206,17 @@ class HandlePool:
         agreed_scoped: frozenset[int] = frozenset(),
         self_lookup: bool = False,
         client_address: int | None = None,
+        ttl_s: float | None = None,
     ) -> int:
         """The IPv4 address DNS8 returns to an IPv4-only *client* for a name at (name_rn, la).
 
         *client* is the client as the Zone Server sees it (behind a legacy NAT,
         that is the NAT's address). A lookup of the client's own registered name
         returns *client_address*, the address the client knows itself by.
+
+        With *ttl_s* (the TTL of the underlying A8 record, returned with the handle) the
+        binding lives at least until that TTL expires and then while XLATE8 uses it
+        (zoneserver-00 Section 5.4); without it, until it has been idle ``binding_idle_s``.
         """
         if self_lookup:
             if client_address is None:
@@ -230,6 +239,8 @@ class HandlePool:
             self._by_key[key] = binding
             self._by_handle[binding.handle] = binding
         binding.last_used_s = now_s
+        if ttl_s is not None:
+            binding.hold_until_s = max(binding.hold_until_s or now_s, now_s + ttl_s)
         return binding.handle
 
     def _allocate(self) -> int:
@@ -249,10 +260,27 @@ class HandlePool:
         binding.last_used_s = now_s
         return binding.rn, binding.la
 
+    def binding(self, client: str, handle: int) -> tuple[int, int] | None:
+        """The <RN>-<LA> bound to *handle* for *client*, without touching it."""
+        b = self._by_handle.get(handle)
+        return (b.rn, b.la) if b is not None and b.client == client else None
+
     def expire(self, now_s: float) -> int:
-        """Return handles whose binding has not been used for ``binding_idle_s`` to the pool."""
+        """Return expired handles to the pool.
+
+        A binding answered with a TTL expires when the TTL has passed and no XLATE8 entry
+        uses its handle (``in_use``); any other binding when it has not been used for
+        ``binding_idle_s``.
+        """
+        in_use = self.in_use()
         stale = [
-            b for b in self._by_handle.values() if now_s - b.last_used_s >= self.binding_idle_s
+            b
+            for b in self._by_handle.values()
+            if (
+                now_s >= b.hold_until_s and b.handle not in in_use
+                if b.hold_until_s is not None
+                else now_s - b.last_used_s >= self.binding_idle_s
+            )
         ]
         for b in stale:
             del self._by_handle[b.handle]

@@ -246,3 +246,19 @@ A rule with `program` or `service` matches only that process, so malware listeni
 port is still denied. Under the strict DNS policy (`dns-lookup mode strict`) a flow passes only if a
 DNS8 answer produced it.
 
+## XLATE8 under draft-04 (zoneserver-00 Section 5)
+
+`ipv8lab.xlate8` is the Zone Server's translation engine. Routes never cross a route-space wall;
+traffic crosses only through XLATE8, with per-flow state. Two organisations with private Route
+Numbers reach each other through two translations (Section 5.7):
+
+```
+Org A host 127.1.1.1-10.0.0.5:40000
+  A's Zone Server, 8-to-8:  source -> 64500-192.0.2.10:40000
+  public:                   64500-192.0.2.10 -> 64501-198.51.100.20:443
+  B's Zone Server, 8-to-8:  published 64501-198.51.100.20:443 -> 127.9.9.9-10.0.0.7:443
+```
+
+If A's host is IPv4-only it reaches the service through a handle from 198.18.0.0/15 that DNS8
+bound for it (4-to-8, then 8-to-8). Destination Route Number 0 is the IPv4 Internet (8-to-4).
+

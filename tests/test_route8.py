@@ -401,3 +401,24 @@ def test_rn_specificity_comes_before_the_la_prefix():
     r.add(exact_short)
     r.add(pattern_long)
     assert r.lookup(ip("127.10.1.1"), ip("10.1.2.3")) is exact_short
+
+
+@pytest.mark.parametrize(
+    ("subnet", "even", "odd"),
+    [
+        ("10.10.8.0/24", "10.10.8.254", "10.10.8.253"),
+        ("10.0.0.0/16", "10.0.255.254", "10.0.255.253"),
+        ("10.0.0.128/25", "10.0.0.254", "10.0.0.253"),
+        ("10.0.0.0/25", "10.0.0.126", "10.0.0.125"),
+        ("10.0.0.4/30", "10.0.0.6", "10.0.0.5"),
+    ],
+)
+def test_gateway_pair_is_the_two_highest_hosts(subnet, even, odd):
+    """zoneserver-00 Section 4.1: the higher is even, the lower odd, for any subnet size."""
+    assert route8.gateway_pair(net(subnet)) == (ip(even), ip(odd))
+
+
+@pytest.mark.parametrize("subnet", ["10.0.0.0/31", "10.0.0.1/32"])
+def test_no_pair_in_a_31_or_32(subnet):
+    with pytest.raises(Route8Error, match="one Zone Server"):
+        route8.gateway_pair(net(subnet))
