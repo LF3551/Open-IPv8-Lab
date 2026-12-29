@@ -19,6 +19,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Cost Factor ignored); 8-over-4 with IPv4 Protocol 253; the wire rule and EtherType 0x88B5; MTU
   overheads (12 octets native, 32 for 8-over-4); a small RFC 791 / RFC 1071 IPv4 builder and parser.
   The -02 28-octet header in `ipv8lab.packet` is unchanged.
+- `--draft 02|04` for `addr parse`, `packet build` and `packet parse` (default `02` for now). With
+  `04`, `addr parse` shows the locator, Route Number, Local Address, route space and RN block
+  (`--no-asn-simplification` for dotted RNs); `packet build` writes the shim packet (`--ttl`,
+  `--protocol`) and `packet parse` applies the receive rules, exiting with status 2 for a dropped packet.
+
+### Fixed
+- `addr parse` named a locator input "Full 8-octet notation"; it now says "Locator <RN>-<LA> (draft-04)".
+- The CLI reference listed `addr classify` and `addr validate`, which do not exist.
 
 ## [0.13.0] — 2026-05-17
 

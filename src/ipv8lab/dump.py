@@ -41,8 +41,9 @@ def address_summary(addr_str: str) -> dict:
     from ipv8lab.address import IPv8Address
 
     addr = IPv8Address.parse(addr_str)
-    parts = addr_str.strip().split(".")
-    fmt = "ASN dot notation" if len(parts) == 5 else "Full 8-octet notation"
+    from ipv8lab.draft import input_format
+
+    fmt = input_format(addr_str)
     result = {
         "input": addr_str,
         "format": fmt,
