@@ -169,7 +169,8 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [x] The Zone Server's DNS8 server per zoneserver-00 Section 7: answers by client type, own-name lookups, scoped RNs only with agreed sessions, the strict-mode authorisation set, publication, handle pool alarm (`ipv8lab.zsdns8`)
 - [x] Zone Server configuration per zoneserver-00 Sections 3.3, 3.4, 10.2, 12: the Section 12.1 grammar, validation at commit, commit to both members, self-protection of the Zone Server (`ipv8lab.zsconfig`)
 - [x] Zone Server tunnels per zoneserver-00 Section 11: WireGuard keys at first boot (pure-Python X25519), site-to-site key acceptance with recorded fingerprints, client keys bound to OAuth8 tokens, management tunnels (`ipv8lab.zstunnel`)
-- [ ] BGP8 as BGP-4 carrying IPv8 reachability; Cost Factor moved to BGP8x
+- [x] BGP8 as BGP-4 carrying IPv8 reachability: VPNv4, native NLRI8 and the asn-ibgp-path community, eBGP strip, route spaces, origin validation, per-hop 8-over-4 (`ipv8lab.bgp8`); OSPF8 and IS-IS8 (`ipv8lab.igp8`), routing-protocols-00 Part I
+- [ ] BGP8x: the Cost Factor and Sun Tzu, routing-protocols-00 Part II
 - [x] WHOIS8 marked deprecated in favour of RPKI and ASPA
 - [x] Features -04 removed or replaced (/16 minimum prefix, interop prefix and ASNs, interior link
       convention, -02 CGNAT, PVRST, compliance tiers, NIC rate limits) warn under `--draft 04`

@@ -97,6 +97,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- BGP8 per draft-thain-routing-protocols-00 Part I in `ipv8lab.bgp8`: the three forms of carriage
+  (VPNv4 with RD and route target `<RN>:65535` and a label; native NLRI8 with AFI 8888, the RN whole
+  and a 4-octet next hop in MP_REACH_NLRI; IPv4 NLRI with the asn-ibgp-path large community, public
+  RNs only, off until configured), format selection per session, the community stripped from eBGP
+  after outbound policy and not used when received there without an arrangement, plain BGP4 routes
+  in RN 0, community routes never in the IPv4 table, the route-space rules through
+  `RouteSpaceGuard`, RFC 6811 origin validation over the 64-bit prefix (marking by default, strict
+  dropping invalid, RINE peers always), the anycast ROA rule, TCP-AO required (MD5 warned), LA
+  overlaps across RNs flagged without ADD-PATH, and per-hop 8-over-4 to the anycast ingress or the
+  next-hop loopback. Checked against scapy's BGP decoder where it can parse.
+- OSPF8 and IS-IS8 per routing-protocols-00 Section 3.4 in `ipv8lab.igp8`: 20-octet entries in
+  the opaque LSA of type 248 and 22-octet entries in TLV 248 (split at 255 octets); route codes
+  O8, O8-1, O8-2 and I8 with their costs and preference; unupgraded routers install nothing; no
+  re-origination under another router's ID.
 - Zone Server tunnels per draft-thain-zoneserver-00 Section 11 in `ipv8lab.zstunnel`: a WireGuard
   key pair generated at first boot with a pure-Python RFC 7748 X25519, checked against the RFC's
   vectors and the `cryptography` package (not constant-time); site-to-site tunnels with `encrypt`
