@@ -135,3 +135,30 @@ received.is_ipv4_compatible       # True: Destination RN 0
 outer = shim.wrap_8over4(packet, 0xC6336401, 0xC6336402)   # 8-over-4, Protocol 253
 ```
 
+## ICMP under draft-04 (support8 Part II)
+
+Under -04, ICMPv8 is ordinary ICMP inside the shim packet; there are no new types, codes or
+header (`ipv8lab.icmp8`).
+
+- **Errors** (Time Exceeded, Destination Unreachable) go from the responder's Route Number to the
+  original packet's Source Route Number. The IPv4 header carries the responder's and the original
+  source's Local Addresses, and the body quotes the original IPv4 header and its first 8 octets,
+  not the shim. A router never uses a Route Number it does not hold.
+- **Echo** is unchanged; `ping8` of a plain IPv4 address sends bare ICMP.
+- **Redirect** is valid only within one segment: never across a Route Number boundary, and
+  dropped with a NetLog8 E3 event when received on an external interface.
+- **Path MTU**: Fragmentation Needed reports the MTU net of the shim (1488 on a 1500 link), 32
+  octets less for 8-over-4. Reports below 576 are ignored; repeated reductions from one source
+  raise an E3 event.
+
+traceroute8 shows each hop as `<RN>-<LA>` with markers. `ipv8lab --draft 04 traceroute support8`
+reproduces the example path of support8 Section 3.6:
+
+```
+   1  1115169-10.10.8.254   ...  zone-server
+   2  1115169-10.1.1.1      ...  edge
+   3  222.1.1.1-10.255.0.1  ...  scoped  [RN change] [scoped link]
+   4  200.12.1.22-10.0.0.1  ...  rine    [RN change] [RINE]
+   5  64500-192.0.2.8       ...  destination  [RN change] [destination]
+```
+

@@ -156,7 +156,8 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 
 ### Supporting changes (v0.21)
 
-- [ ] ICMPv8 as ordinary ICMP inside the IPv8 packet, addressed to the source RN
+- [x] ICMPv8 as ordinary ICMP inside the IPv8 packet, addressed to the source RN (`ipv8lab.icmp8`, support8 Part II)
+- [x] traceroute8 markers: RN change, RINE, XLATE8, scoped link (support8 Section 3.6)
 - [ ] ARP8 three-step resolution and the ARP8 subnet query; Primary RN from DHCP option 222
 - [ ] DNS8 handles from `198.18.0.0/15` for IPv4-only clients
 - [ ] Forwarding modes: native, Provider Edge and per-RN table

@@ -12,13 +12,22 @@ Supported message types:
 - Parameter Problem
 
 All messages carry full 64-bit source and destination addresses.
+
+Under draft-thain-ipv8-04, ICMPv8 is ordinary ICMP inside the shim packet and
+defines no new types or codes (draft-thain-support8-00 Section 3); see
+:mod:`ipv8lab.icmp8`.  The -02 code ``ASN_UNREACHABLE`` (6) is not part of -04:
+in ICMP, code 6 is "destination network unknown" (RFC 1122).
 """
 
 from __future__ import annotations
 
 import struct
+import warnings
 from dataclasses import dataclass
 from enum import IntEnum
+
+from ipv8lab import draft as _draft
+from ipv8lab.deprecation import Draft04Warning
 
 from ipv8lab.address import IPv8Address
 
@@ -192,6 +201,13 @@ def destination_unreachable(
     payload: bytes = b"",
 ) -> ICMPv8Message:
     """Create a Destination Unreachable message."""
+    if code == UnreachableCode.ASN_UNREACHABLE and _draft.is_04():
+        warnings.warn(
+            "ASN_UNREACHABLE (code 6) is an IPv8-02 code; -04 defines no new ICMP codes, and in ICMP "
+            "code 6 means 'destination network unknown' (RFC 1122). See ipv8lab.icmp8.",
+            Draft04Warning,
+            stacklevel=2,
+        )
     return ICMPv8Message(
         msg_type=ICMPv8Type.DESTINATION_UNREACHABLE,
         code=code,
