@@ -33,7 +33,7 @@ class TestConstants:
         assert AF_INET == 2
 
     def test_af_inet8(self) -> None:
-        assert AF_INET8 == 30
+        assert AF_INET8 == 46
 
     def test_socket_types(self) -> None:
         assert SocketType.SOCK_STREAM == 1
@@ -214,7 +214,7 @@ class TestSocketAPICLI:
         result = runner.invoke(app, ["info", "--json"])
         assert result.exit_code == 0
         data = json.loads(result.output)
-        assert data["AF_INET8"] == 30
+        assert data["AF_INET8"] == 46
         assert len(data["sockaddr_in8_fields"]) == 4
 
     def test_info_text(self) -> None:
@@ -270,7 +270,7 @@ class TestSocketAPICLI:
         result = runner.invoke(app, ["status", "--json"])
         assert result.exit_code == 0
         data = json.loads(result.output)
-        assert data["AF_INET8"] == 30
+        assert data["AF_INET8"] == 46
 
     def test_no_args_help(self) -> None:
         result = runner.invoke(app, [])

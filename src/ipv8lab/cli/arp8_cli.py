@@ -10,13 +10,13 @@ import json
 import typer
 
 from ipv8lab.arp8_version import (
+    TRANSITION_PROPERTIES,
     ARP8VersionCache,
     NeighborCapability,
     RouterForwarder,
     TransmittedFrame,
     VersionSelector,
     has_asn_attribution,
-    TRANSITION_PROPERTIES,
 )
 
 app = typer.Typer(no_args_is_help=True)

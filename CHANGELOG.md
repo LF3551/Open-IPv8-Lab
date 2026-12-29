@@ -36,9 +36,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   never leave, with the operator override), 8-over-4 acceptance at a Zone Server and the private
   source translation rule. Each rejection raises a NetLog8 SEC-ALERT. New `ipv8lab spaceprot`
   command group; `rineprot bgp8` and `ilinkprot bgp8` take `--draft 04`.
+- The current revision: `ipv8lab --draft 04 <command>`, `IPV8LAB_DRAFT=04`, or
+  `ipv8lab.draft.use("04")` in Python. A command's own `--draft` wins; the setting never carries
+  over from one invocation to the next.
+- Under -04, `IPv8Address` prints the locator and classifies by -04: RINE is 200, 222 is a scoped
+  RN, 255.r.r.r is the system space rather than multicast, and the -02 interop prefix and private
+  ASNs are gone. New `is_system()` and `is_la_broadcast()`. Behaviour under -02 is unchanged.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
 
 ### Fixed
+- `AF_INET8` is 46, the value of the Linux reference implementation (draft-04 Section 7.6); it was
+  30, which is `AF_TIPC` on Linux. -02 gave no number.
 - `addr parse` named a locator input "Full 8-octet notation"; it now says "Locator <RN>-<LA> (draft-04)".
 - The CLI reference listed `addr classify` and `addr validate`, which do not exist.
 

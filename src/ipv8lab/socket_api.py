@@ -23,7 +23,7 @@ from ipv8lab.address import IPv8Address
 # ---------------------------------------------------------------------------
 
 AF_INET = socket.AF_INET        # 2
-AF_INET8 = 30                   # New address family for IPv8
+AF_INET8 = 46  # value used by the Linux reference implementation (draft-thain-ipv8-04 Section 7.6)
 
 
 class SocketType(IntEnum):
@@ -40,7 +40,7 @@ class SockaddrIn8:
     """``struct sockaddr_in8`` per Section 6.2.
 
     Fields:
-        sin8_family: AF_INET8 (30)
+        sin8_family: AF_INET8 (46)
         sin8_port:   port number (0-65535)
         sin8_asn:    r.r.r.r ASN prefix as uint32
         sin8_addr:   n.n.n.n host address as dotted-quad string

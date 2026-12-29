@@ -6,11 +6,12 @@
 from __future__ import annotations
 
 import json
+from typing import Optional
 
 import typer
 
 from ipv8lab.address import IPv8Address
-from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft
+from ipv8lab.draft import DRAFT_HELP, Draft, resolve
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.rine_protection import (
     InterfaceType,
@@ -75,11 +76,11 @@ def check_bgp8(
     prefix: str = typer.Argument(..., help="BGP8 advertised prefix"),
     interface: str = typer.Option("eth0", help="eBGP8 interface"),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON"),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
     rine_peer: bool = typer.Option(False, "--rine-peer", help="draft-04: the session is with an authorised RINE peer."),
 ) -> None:
     """Check a BGP8 advertisement against the RINE filter."""
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         _check_bgp8_04(prefix, interface, as_json, rine_peer=rine_peer, agreed=None)
         return
     f = _get_filter()

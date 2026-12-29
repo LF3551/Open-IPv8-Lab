@@ -11,8 +11,8 @@ import typer
 
 from ipv8lab.address import IPv8Address
 from ipv8lab.prefix_enforce import (
-    BGP8PrefixAd,
     MIN_PREFIX_LENGTH,
+    BGP8PrefixAd,
     PrefixEnforcer,
 )
 

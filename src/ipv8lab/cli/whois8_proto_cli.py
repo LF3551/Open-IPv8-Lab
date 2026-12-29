@@ -11,13 +11,13 @@ import time
 import typer
 
 from ipv8lab.whois8_proto import (
+    RIR,
+    QueryType,
+    RouteRecord,
     WHOIS8ASNRecord,
     WHOIS8Client,
     WHOIS8Query,
     WHOIS8Server,
-    QueryType,
-    RIR,
-    RouteRecord,
 )
 
 app = typer.Typer(no_args_is_help=True)

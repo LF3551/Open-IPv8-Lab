@@ -11,9 +11,9 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from ipv8lab.address import IPv8Address
 from ipv8lab import locator, shim
-from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft
+from ipv8lab.address import IPv8Address
+from ipv8lab.draft import DRAFT_HELP, Draft, resolve
 from ipv8lab.dump import hexdump, packet_summary
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.packet import IPv8Packet
@@ -29,7 +29,7 @@ def build_packet(
     payload: str = typer.Option("", help="Payload string."),
     output: Optional[str] = typer.Option(None, "-o", "--output", help="Write packet to file."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
     ttl: int = typer.Option(64, help="draft-04 only: TTL of the inner IPv4 packet."),
     protocol: int = typer.Option(shim.PROTO_UDP, help="draft-04 only: IPv4 Protocol of the inner packet."),
 ) -> None:
@@ -41,7 +41,7 @@ def build_packet(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         _build_04(src_addr, dst_addr, payload.encode(), output=output, as_json=as_json, ttl=ttl, protocol=protocol)
         return
 
@@ -133,7 +133,7 @@ def _build_04(
 def parse_packet(
     file: str = typer.Argument(help="Path to a binary packet file."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
 ) -> None:
     """Parse an IPv8 packet from a binary file (-02 Lab header, or the -04 shim with --draft 04)."""
     path = Path(file)
@@ -142,7 +142,7 @@ def parse_packet(
         raise typer.Exit(1)
 
     raw = path.read_bytes()
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         try:
             view = _packet_view_04(shim.receive(raw))
         except shim.PacketDropped as exc:
