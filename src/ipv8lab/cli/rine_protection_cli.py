@@ -10,6 +10,8 @@ import json
 import typer
 
 from ipv8lab.address import IPv8Address
+from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft
+from ipv8lab.errors import IPv8LabError
 from ipv8lab.rine_protection import (
     InterfaceType,
     RINEPrefixFilter,
@@ -73,8 +75,13 @@ def check_bgp8(
     prefix: str = typer.Argument(..., help="BGP8 advertised prefix"),
     interface: str = typer.Option("eth0", help="eBGP8 interface"),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON"),
+    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    rine_peer: bool = typer.Option(False, "--rine-peer", help="draft-04: the session is with an authorised RINE peer."),
 ) -> None:
     """Check a BGP8 advertisement against the RINE filter."""
+    if draft is Draft.D04:
+        _check_bgp8_04(prefix, interface, as_json, rine_peer=rine_peer, agreed=None)
+        return
     f = _get_filter()
     addr = IPv8Address.parse(prefix)
     result = f.filter_bgp8_advertisement(addr, interface)
@@ -121,3 +128,23 @@ def status(
     else:
         typer.echo(f"Router:  {d['router_id']}")
         typer.echo(f"Alerts:  {d['alert_count']}")
+
+def _check_bgp8_04(prefix: str, interface: str, as_json: bool, *, rine_peer: bool, agreed: list[str] | None) -> None:
+    """Apply the draft-04 Section 10.3 rule for the RN of *prefix* received on *interface*."""
+    from ipv8lab import locator
+    from ipv8lab.route_space_protection import RouteSpaceGuard, Session, SessionKind
+
+    try:
+        addr = IPv8Address.parse(prefix)
+        agreed_rns = frozenset(locator.parse_rn(a) for a in agreed or [])
+    except IPv8LabError as exc:
+        typer.echo(f"Error: {exc}")
+        raise typer.Exit(1)
+    session = Session(interface, SessionKind.EBGP8, rine_peer=rine_peer, agreed_rns=agreed_rns)
+    decision = RouteSpaceGuard(router_id=_get_filter().router_id).receive_advertisement(addr.route_number, session)
+    d = {"prefix": addr.locator, "draft": "04", **decision.to_dict()}
+    if as_json:
+        typer.echo(json.dumps(d))
+    else:
+        typer.echo(f"{decision.action.value.upper()}: {addr.locator}")
+        typer.echo(f"  {decision.reason}")

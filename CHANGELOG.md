@@ -29,6 +29,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   dissector and flags packets that must be dropped. `pcap demo/write/dissector --draft 04`
   (`write --over4`), and `pcap inspect` now recognises Ethernet captures. `ipv8_dissector_04.lua`
   ships in the repository root.
+- draft-04 Route Space Protection in `ipv8lab.route_space_protection` (Section 10.3):
+  advertisements per route space (private 127 rejected inter-AS, RINE 200 only from RINE peers,
+  scoped 222 and Route Connect 201 only where agreed, system space never routed), no
+  re-advertising of scoped RNs, the outside-interface rule (private, scoped and RFC 1918 in RN 0
+  never leave, with the operator override), 8-over-4 acceptance at a Zone Server and the private
+  source translation rule. Each rejection raises a NetLog8 SEC-ALERT. New `ipv8lab spaceprot`
+  command group; `rineprot bgp8` and `ilinkprot bgp8` take `--draft 04`.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
 
 ### Fixed

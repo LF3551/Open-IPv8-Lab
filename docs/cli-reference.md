@@ -40,6 +40,7 @@ All commands support `--json` for machine-readable output.
 | [`ipv8lab vpc`](#vpc) | Cloud Provider VPC mapping | 17 |
 | [`ipv8lab rineprot`](#rineprot) | RINE Prefix Protection | 19.3 |
 | [`ipv8lab ilinkprot`](#ilinkprot) | Interior Link Protection | 19.4 |
+| [`ipv8lab spaceprot`](#spaceprot) | Route Space Protection (draft-04) | -04 10.3 |
 | [`ipv8lab prefixenf`](#prefixenf) | /16 Minimum Prefix Enforcement | 19.7 |
 | [`ipv8lab whois8`](#whois8) | Standalone WHOIS8 protocol | whois8-00 |
 | [`ipv8lab netlog8proto`](#netlog8proto) | Standalone NetLog8 protocol | netlog8-00 |
@@ -565,6 +566,10 @@ ipv8lab rineprot alerts --json
 
 # Status
 ipv8lab rineprot status --json
+
+# draft-04: RINE is 200.r.r.r, accepted only from an authorised RINE peer (Section 10.3)
+ipv8lab rineprot bgp8 200.5.3.7-10.0.0.0 --draft 04              # REJECT
+ipv8lab rineprot bgp8 200.5.3.7-10.0.0.0 --draft 04 --rine-peer  # ACCEPT
 ```
 
 ## ilinkprot
@@ -586,6 +591,34 @@ ipv8lab ilinkprot traps --json
 
 # Status
 ipv8lab ilinkprot status --json
+
+# draft-04: 222.r.r.r is a scoped Route Number, accepted only on a session where it was agreed
+ipv8lab ilinkprot bgp8 222.0.0.1-10.0.0.0 --draft 04                        # REJECT
+ipv8lab ilinkprot bgp8 222.0.0.1-10.0.0.0 --draft 04 --agreed 222.0.0.1    # ACCEPT
+```
+
+## spaceprot
+
+Route Space Protection of draft-thain-ipv8-04 (Section 10.3): the private (127), RINE (200), Route
+Connect (201), scoped (222) and system (224, 255) spaces are kept apart. Each rejection is logged as
+a NetLog8 SEC-ALERT. RNs are written in decimal or dotted form, addresses as locators.
+
+```bash
+# Advertisements received on a session
+ipv8lab spaceprot adv 127.10.60.10 --kind ebgp8               # REJECT: private RN inter-AS
+ipv8lab spaceprot adv 200.5.3.7 --rine-peer                    # ACCEPT: RINE from a RINE peer
+ipv8lab spaceprot adv 222.0.0.1 --agreed 222.0.0.1             # ACCEPT: scoped RN agreed here
+
+# Re-advertising a route learned on another session
+ipv8lab spaceprot readv 222.0.0.1 --learned-on a --to b        # REJECT: scoped RNs are never re-advertised
+
+# A packet leaving an outside interface with a public address (checked after NAT)
+ipv8lab spaceprot egress 0-10.1.2.3 0-8.8.8.8                  # DROP: RFC 1918 in RN 0
+ipv8lab spaceprot egress 127.1.1.1-10.0.0.1 0-8.8.8.8 --allow-private   # ACCEPT: operator override
+
+# Zone Server: 8-over-4 to a private or scoped RN, and source translation
+ipv8lab spaceprot over4 127.1.1.1                              # DROP unless agreed (--agreed 127.1.1.1)
+ipv8lab spaceprot xlate 127.1.1.1                              # TRANSLATE to the Zone Server's public RN
 ```
 
 ## prefixenf
