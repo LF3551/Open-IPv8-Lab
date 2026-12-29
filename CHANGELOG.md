@@ -97,6 +97,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- XLATE8 per draft-thain-zoneserver-00 Section 5 in `ipv8lab.xlate8`: five modes over one state
+  table (Table 4). 4-to-8 by handle (no binding: drop and event; the source RN from the client's
+  subnet; replies as bare IPv4 from the handle; no port translated); 8-to-4 with NAT at an outside
+  interface, endpoint-independent mapping and filtering, and the shim restored on replies; 8-to-8
+  NAPT for private sources on sessions that have not agreed them, for scoped sources at outside
+  interfaces, and for published services; 8-over-IPv4 accepted for private and scoped RNs only on
+  agreed sessions; modes composed (4-to-8 then 8-to-8); no untranslated inside source leaves an
+  outside interface; idle timers per RFC 4787, RFC 5382 and RFC 5508; one table shared by both
+  members of a pair, entries owned by parity. The two-XLATE8 inter-organisation example of Section
+  5.7 is a test.
+- `dns8.HandlePool`: with the A8 TTL a binding lives at least until that TTL and then while XLATE8
+  uses it (zoneserver-00 Section 5.4); `in_use` is now the callback for that, the count is `bound`.
+- `route8.gateway_pair()`: the Zone Server pair is the two highest usable host addresses of any
+  subnet (.254 and .253 in a /24); a /31 or /32 has no pair. `gateways_for()` returned base+254 and
+  base+253 for every subnet, wrong outside a /24.
 - ACL8 per draft-thain-support8-00 Part IV in `ipv8lab.acl8`: the three-layer model (the manual
   list, the auto-ACL from an authenticated device's `ipv8:` JWT claims, default deny with a
   SEC-ALERT); program and service identity, so a process masquerading on a declared port is

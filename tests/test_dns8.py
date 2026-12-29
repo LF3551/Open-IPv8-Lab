@@ -136,7 +136,7 @@ class TestHandles:
         p = self.pool()
         assert p.answer("10.1.1.10", RN, RN, ip("10.9.9.9"), 0) == ip("10.9.9.9")
         assert p.answer("10.1.1.10", RN, 0, ip("8.8.8.8"), 0) == ip("8.8.8.8")
-        assert p.in_use == 0
+        assert p.bound == 0
 
     def test_other_rn_gets_a_handle_on_the_first_lookup(self):
         p = self.pool()
@@ -163,7 +163,7 @@ class TestHandles:
         handle = p.answer("c", RN, OTHER, 5, 0)
         assert p.translate("c", handle, 200) == (OTHER, 5)  # use keeps it alive
         assert p.expire(499) == 0
-        assert p.expire(500) == 1 and p.in_use == 0
+        assert p.expire(500) == 1 and p.bound == 0
         assert p.translate("c", handle, 501) is None
 
     def test_pool_exhaustion_and_reuse(self):
@@ -185,7 +185,7 @@ class TestHandles:
         p = self.pool()
         with pytest.raises(DNS8Error, match="scoped"):
             p.answer("c", RN, SCOPED, 5, 0)
-        assert p.in_use == 0  # no handle minted for an unreachable target
+        assert p.bound == 0  # no handle minted for an unreachable target
         assert dns8.is_handle(p.answer("c", RN, SCOPED, 5, 0, agreed_scoped=frozenset({SCOPED})))
 
     def test_private_rn_of_another_operator_gets_a_handle(self):

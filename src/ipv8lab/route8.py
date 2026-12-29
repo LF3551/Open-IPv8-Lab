@@ -559,8 +559,21 @@ class Route8:
 # --- Even/odd default gateways (4.15) ------------------------------------------------------------
 
 
+def gateway_pair(subnet: ipaddress.IPv4Network) -> tuple[int, int]:
+    """The Zone Server pair of a segment: (even, odd), the two highest usable host addresses.
+
+    In a /24 that is .254 and .253 (zoneserver-00 Section 4.1). A /31 or /32 cannot hold both
+    and is served by one Zone Server.
+    """
+    if subnet.prefixlen > 30:
+        raise Route8Error(
+            f"{subnet} is too small for a Zone Server pair; one Zone Server serves it"
+        )
+    broadcast = int(subnet.broadcast_address)
+    return broadcast - 1, broadcast - 2
+
+
 def gateways_for(la: int, subnet: ipaddress.IPv4Network) -> tuple[int, int]:
-    """(active, failover): even Local Addresses use .254 first, odd ones .253."""
-    base = int(subnet.network_address)
-    even, odd = base + 254, base + 253
+    """(active, failover): even Local Addresses use the even gateway first, odd ones the odd one."""
+    even, odd = gateway_pair(subnet)
     return (even, odd) if la % 2 == 0 else (odd, even)
