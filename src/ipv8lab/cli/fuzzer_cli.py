@@ -13,9 +13,9 @@ from rich.table import Table
 
 from ipv8lab.fuzzer import (
     FuzzConfig,
+    Fuzzer,
     FuzzStrategy,
     FuzzTarget,
-    Fuzzer,
 )
 
 app = typer.Typer(no_args_is_help=True)

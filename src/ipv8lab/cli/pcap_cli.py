@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Optional
 
 import typer
 from rich.console import Console
@@ -14,7 +15,7 @@ from rich.table import Table
 
 from ipv8lab import pcap04, shim
 from ipv8lab.address import IPv8Address
-from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft
+from ipv8lab.draft import DRAFT_HELP, Draft, resolve
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.packet import IPv8Packet
 from ipv8lab.pcap_export import (
@@ -136,7 +137,7 @@ def write_pcap(
     payload: str = typer.Option("hello", "--payload", help="Packet payload."),
     count: int = typer.Option(1, "--count", "-n", help="Number of packets."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
     over4: bool = typer.Option(False, "--over4", help="draft-04 only: write 8-over-4 frames (IPv4 Protocol 253)."),
 ) -> None:
     """Write IPv8 packets directly to a .pcap file."""
@@ -147,7 +148,7 @@ def write_pcap(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         _write_04(output_path, src_addr, dst_addr, payload.encode(), count=count, over4=over4, as_json=as_json)
         return
 
@@ -244,10 +245,10 @@ def _write_04(
 def gen_dissector(
     output: str = typer.Option("", "--output", "-o", help="Output file path (default: stdout)."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
 ) -> None:
     """Generate a Wireshark Lua dissector (-02 header, or the -04 shim with --draft 04)."""
-    lua = pcap04.generate_lua_dissector_04() if draft is Draft.D04 else generate_lua_dissector()
+    lua = pcap04.generate_lua_dissector_04() if resolve(draft) is Draft.D04 else generate_lua_dissector()
 
     if output:
         Path(output).write_text(lua, encoding="utf-8")
@@ -267,10 +268,10 @@ def gen_dissector(
 def run_demo(
     output: str = typer.Option("demo.pcap", "--output", "-o", help="Output .pcap file."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
 ) -> None:
     """Generate a demo .pcap with sample IPv8 packets."""
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         stats, demo = pcap04.write_demo(output)
         if as_json:
             typer.echo(

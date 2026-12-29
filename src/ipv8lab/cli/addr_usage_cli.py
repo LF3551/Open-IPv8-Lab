@@ -9,12 +9,12 @@ import json
 
 import typer
 
-from ipv8lab.address import IPv8Address
 from ipv8lab.addr_usage import (
     ADDRESS_USAGE_TABLE,
     classify_address,
     usage_summary,
 )
+from ipv8lab.address import IPv8Address
 
 app = typer.Typer(no_args_is_help=True)
 

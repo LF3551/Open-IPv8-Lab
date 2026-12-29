@@ -104,3 +104,37 @@ parse_locator_prefix("64500-10.0.0.0/8").contains(64500, 0x0A000001)   # True
 A packet whose source or destination RN is in the system space is dropped on receipt
 (`ipv8lab.locator.drop_on_receipt`).
 
+### Choosing the revision
+
+Behaviour that differs between revisions follows the *current* revision, which is 02 unless
+you choose otherwise:
+
+```bash
+ipv8lab --draft 04 addr parse 64500.10.0.0.1     # one command
+export IPV8LAB_DRAFT=04                          # every command in this shell
+ipv8lab addr parse 64500.10.0.0.1 --draft 02     # a command's own --draft wins
+```
+
+```python
+from ipv8lab import draft
+from ipv8lab.address import IPv8Address
+
+with draft.use("04"):
+    str(IPv8Address.parse("64500.10.0.0.1"))     # '64500-10.0.0.1'
+```
+
+Under -04, `IPv8Address` follows Sections 4.2, 5.4 and 6:
+
+| Method | -02 | -04 |
+|---|---|---|
+| `str()` | `0.0.251.244.10.0.0.1` | `64500-10.0.0.1` (the locator, which implementations MUST emit) |
+| `is_rine_prefix()` | RN starts with 100 | RN starts with 200 |
+| `is_interior_link()` | LA in 222.0.0.0/8 | RN starts with 222 (scoped) |
+| `is_multicast()` | RN in 255.255.x.x | always False: 255.r.r.r is the system space |
+| `is_interop_prefix()` | RN is 127.127.0.0 | always False: removed in -03 |
+| `is_private_peering_asn()`, `is_documentation_asn()` | ASN 65534, 65533 | always False: not reserved in -04 |
+| `address_class` | -02 classes | `ipv4-compatible`, `private`, `rine-peering`, `route-connect`, `scoped`, `experimental`, `system`, `broadcast-rn` or `unicast` |
+
+New in both: `is_system()` (RN 224 or 255) and `is_la_broadcast()` (LA 255.255.255.255, never
+forwarded across an RN boundary, Section 6.4).
+

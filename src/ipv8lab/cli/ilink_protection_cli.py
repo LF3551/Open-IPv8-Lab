@@ -11,7 +11,7 @@ from typing import Optional
 import typer
 
 from ipv8lab.address import IPv8Address
-from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft
+from ipv8lab.draft import DRAFT_HELP, Draft, resolve
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.ilink_protection import (
     InteriorLinkFilter,
@@ -49,11 +49,11 @@ def check_bgp8(
     prefix: str = typer.Argument(..., help="BGP8 advertised prefix"),
     interface: str = typer.Option("eth0", help="Interface"),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON"),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
     agreed: Optional[list[str]] = typer.Option(None, "--agreed", help="draft-04: scoped RN agreed on this session."),
 ) -> None:
     """Check a BGP8 advertisement for 222.0.0.0/8 violations."""
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         _check_bgp8_04(prefix, interface, as_json, rine_peer=False, agreed=agreed)
         return
     f = _get_filter()

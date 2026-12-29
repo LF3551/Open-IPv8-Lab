@@ -10,6 +10,9 @@ default stays ``02`` until the -04 core is complete; see the roadmap.
 
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from enum import Enum
 from typing import Any
 
@@ -22,7 +25,58 @@ class Draft(str, Enum):
 
 
 DEFAULT_DRAFT = Draft.D02
-DRAFT_HELP = "draft-thain-ipv8 revision to follow: 02 (default for now) or 04 (current revision)."
+DRAFT_HELP = "draft-thain-ipv8 revision to follow: 02 or 04. Default: ipv8lab --draft, IPV8LAB_DRAFT, else 02."
+ENV_VAR = "IPV8LAB_DRAFT"
+
+
+def _from_env() -> Draft:
+    value = os.environ.get(ENV_VAR, "").strip()
+    if not value:
+        return DEFAULT_DRAFT
+    try:
+        return Draft(value.removeprefix("draft-").zfill(2))
+    except ValueError:
+        raise ValueError(f"{ENV_VAR} must be 02 or 04, got {value!r}") from None
+
+
+_current: Draft = _from_env()
+
+
+def current() -> Draft:
+    """The revision that revision-dependent behaviour follows (``IPV8LAB_DRAFT`` or ``--draft``)."""
+    return _current
+
+
+def set_current(draft: Draft | str) -> Draft:
+    """Select the revision for the rest of the process; returns the previous one."""
+    global _current
+    previous = _current
+    _current = Draft(draft)
+    return previous
+
+
+@contextmanager
+def use(draft: Draft | str) -> Iterator[Draft]:
+    """Follow *draft* inside a ``with`` block."""
+    previous = set_current(draft)
+    try:
+        yield _current
+    finally:
+        set_current(previous)
+
+
+def is_04() -> bool:
+    return _current is Draft.D04
+
+
+def default_for_process() -> Draft:
+    """The revision a fresh process starts with: ``IPV8LAB_DRAFT`` if set, else the default."""
+    return _from_env()
+
+
+def resolve(option: Draft | None) -> Draft:
+    """A command's ``--draft``: the value given, or else the current revision."""
+    return option if option is not None else _current
 
 
 def input_format(text: str) -> str:

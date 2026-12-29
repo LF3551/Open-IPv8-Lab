@@ -4,13 +4,14 @@
 """CLI commands for IPv8 address operations."""
 
 import json
+from typing import Optional
 
 import typer
 from rich.console import Console
 from rich.table import Table
 
 from ipv8lab.address import IPv8Address, asn_to_prefix_str, prefix_str_to_asn
-from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft, address_view_04, input_format
+from ipv8lab.draft import DRAFT_HELP, Draft, address_view_04, input_format, resolve
 from ipv8lab.dump import address_summary
 from ipv8lab.errors import IPv8LabError
 
@@ -22,7 +23,7 @@ console = Console()
 def parse_address(
     address: str = typer.Argument(help="IPv8 address to parse."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
-    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    draft: Optional[Draft] = typer.Option(None, "--draft", help=DRAFT_HELP),
     asn_simplification: bool = typer.Option(
         True,
         "--asn-simplification/--no-asn-simplification",
@@ -36,7 +37,7 @@ def parse_address(
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
-    if draft is Draft.D04:
+    if resolve(draft) is Draft.D04:
         _show_address_04(address, addr, as_json=as_json, asn_simplification=asn_simplification)
         return
 

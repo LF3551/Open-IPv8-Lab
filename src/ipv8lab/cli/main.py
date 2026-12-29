@@ -3,6 +3,8 @@
 
 """ipv8lab CLI — main entry point."""
 
+from typing import Optional
+
 import typer
 
 from ipv8lab.cli.addr import app as addr_app
@@ -41,12 +43,26 @@ from ipv8lab.cli.whois8_proto_cli import app as whois8_proto_app
 from ipv8lab.cli.xlate8_cli import app as xlate8_app
 from ipv8lab.cli.xlate8_lb_cli import app as xlate8_lb_app
 from ipv8lab.cli.zone_cli import app as zone_app
+from ipv8lab.draft import Draft, default_for_process, set_current
 
 app = typer.Typer(
     name="ipv8lab",
     help="Open-IPv8-Lab — Experimental userspace IPv8 toolkit.",
     no_args_is_help=True,
 )
+
+
+@app.callback()
+def main_options(
+    draft: Optional[Draft] = typer.Option(
+        None,
+        "--draft",
+        help="draft-thain-ipv8 revision for every command: 02 or 04 (default: IPV8LAB_DRAFT, else 02).",
+    ),
+) -> None:
+    """Open-IPv8-Lab — Experimental userspace IPv8 toolkit."""
+    # Set on every invocation, so that one command's --draft never leaks into the next.
+    set_current(draft if draft is not None else default_for_process())
 
 app.add_typer(addr_app, name="addr", help="IPv8 address operations.")
 app.add_typer(addr_usage_app, name="usage", help="Address Usage Model table (Section 4.11).")

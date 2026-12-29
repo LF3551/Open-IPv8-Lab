@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ipv8lab import draft as _draft
 from ipv8lab import locator as _locator
 from ipv8lab.errors import InvalidAddressError, InvalidASNError, InvalidOctetError
 
@@ -117,7 +118,13 @@ class IPv8Address:
         """The -04 Table 1 block of this address's RN (Section 5.4)."""
         return _locator.rn_block(self.route_number)
 
-    # --- address class classification (Section 4) ----------------------------
+    # --- address class classification ------------------------------------------
+    #
+    # Under -02 (Section 4 of -02) these look at the -02 conventions.  Under -04
+    # (``ipv8lab --draft 04``, ``IPV8LAB_DRAFT=04`` or ``draft.use("04")``) they
+    # follow Sections 4.2, 5.4 and 6 of -04: RINE is 200.r.r.r, 222.r.r.r is a
+    # scoped RN, 224 and 255 are the system space, and the -02 interop prefix and
+    # private ASNs no longer exist.
 
     def is_ipv4_compatible(self) -> bool:
         """True if routing prefix is 0.0.0.0 (Section 3.3)."""
@@ -128,31 +135,53 @@ class IPv8Address:
         return self.routing_prefix[0] == 127
 
     def is_interop_prefix(self) -> bool:
-        """True if r.r.r.r is 127.127.0.0 — inter-company interop DMZ (Section 3.6)."""
+        """-02: r.r.r.r is 127.127.0.0, the inter-company interop DMZ (Section 3.6).
+
+        -04: always False; -03 removed the prefix in favour of the two-XLATE8 model.
+        """
+        if _draft.is_04():
+            return False
         return self.routing_prefix == (127, 127, 0, 0)
 
     def is_rine_prefix(self) -> bool:
-        """True if r.r.r.r is in 100.0.0.0/8 — RINE peering fabric (Section 3.9)."""
-        return self.routing_prefix[0] == 100
+        """-02: r.r.r.r in 100.0.0.0/8 (Section 3.9).  -04: the RN's leading octet is 200 (Section 5.4)."""
+        return self.routing_prefix[0] == (200 if _draft.is_04() else 100)
 
     def is_interior_link(self) -> bool:
-        """True if n.n.n.n is in 222.0.0.0/8 — interior link convention (Section 3.10)."""
+        """-02: n.n.n.n in 222.0.0.0/8 (Section 3.10).  -04: the RN is a scoped RN, 222.r.r.r (Section 4.2)."""
+        if _draft.is_04():
+            return self.routing_prefix[0] == 222
         return self.host_part[0] == 222
 
     def is_broadcast(self) -> bool:
-        """True if r.r.r.r is ff.ff.ff.ff (Section 12)."""
+        """r.r.r.r is ff.ff.ff.ff: -02 broadcast (Section 12); -04 the broadcast RN, an ARP8 target only."""
         return self.routing_prefix == (255, 255, 255, 255)
 
     def is_multicast(self) -> bool:
-        """True if r.r.r.r is in ff.ff.00.00/16 — cross-ASN multicast (Section 10.2)."""
+        """-02: r.r.r.r in ff.ff.00.00/16, cross-ASN multicast (Section 10.2).
+
+        -04: always False; 255.r.r.r is the system route space and is dropped (Section 4.2).
+        """
+        if _draft.is_04():
+            return False
         return self.routing_prefix[0] == 255 and self.routing_prefix[1] == 255
+
+    def is_system(self) -> bool:
+        """-04: the RN is in the system route space (224 or 255); such packets are dropped."""
+        return _locator.is_system_rn(self.route_number)
+
+    def is_la_broadcast(self) -> bool:
+        """The LA is 255.255.255.255: local subnet broadcast, never forwarded across an RN boundary (-04 6.4)."""
+        return self.host_part == (255, 255, 255, 255)
 
     def is_intra_asn_multicast(self) -> bool:
         """True if IPv4-compat and n.n.n.n in 224.0.0.0/4 (Section 10.1)."""
         return self.is_ipv4_compatible() and 224 <= self.host_part[0] <= 239
 
     def is_unicast(self) -> bool:
-        """True if address is a regular ASN unicast address (Section 4)."""
+        """True if address is a regular unicast address (-02 Section 4, -04 Section 6.1)."""
+        if _draft.is_04():
+            return self.route_number != 0 and not self.is_system() and not self.is_la_broadcast()
         return (
             not self.is_ipv4_compatible()
             and not self.is_internal_zone()
@@ -162,16 +191,18 @@ class IPv8Address:
         )
 
     def is_private_peering_asn(self) -> bool:
-        """True if ASN 65534 — private inter-company BGP8 peering (Section 3.8)."""
-        return self.asn == 65534
+        """-02: ASN 65534, private inter-company BGP8 peering (Section 3.8).  -04: no such reservation."""
+        return not _draft.is_04() and self.asn == 65534
 
     def is_documentation_asn(self) -> bool:
-        """True if ASN 65533 — documentation and testing (Section 3.8)."""
-        return self.asn == 65533
+        """-02: ASN 65533, documentation and testing (Section 3.8).  -04: no such reservation."""
+        return not _draft.is_04() and self.asn == 65533
 
     @property
     def address_class(self) -> str:
-        """Return the address class name per Section 4."""
+        """The address class: -02 Section 4, or under -04 the route space and block of the RN."""
+        if _draft.is_04():
+            return self._address_class_04()
         if self.is_broadcast():
             return "broadcast"
         if self.is_multicast():
@@ -185,6 +216,21 @@ class IPv8Address:
         if self.is_rine_prefix():
             return "rine-peering"
         return "asn-unicast"
+
+    def _address_class_04(self) -> str:
+        rn = self.route_number
+        if self.is_system():
+            return "broadcast-rn" if rn == _locator.BROADCAST_RN else "system"
+        if rn == 0:
+            return "ipv4-compatible"
+        octet = rn >> 24
+        return {
+            127: "private",
+            200: "rine-peering",
+            201: "route-connect",
+            222: "scoped",
+            223: "experimental",
+        }.get(octet, "unicast")
 
     def to_int(self) -> int:
         """Pack the full 8-octet address into a 64-bit integer."""
@@ -268,7 +314,8 @@ class IPv8Address:
     # --- dunder ---------------------------------------------------------------
 
     def __str__(self) -> str:
-        return self.full_notation
+        """-02: full 8-octet notation.  -04: the locator, which implementations MUST emit (Section 3)."""
+        return self.locator if _draft.is_04() else self.full_notation
 
     def __repr__(self) -> str:
-        return f"IPv8Address({self.full_notation})"
+        return f"IPv8Address({self})"
