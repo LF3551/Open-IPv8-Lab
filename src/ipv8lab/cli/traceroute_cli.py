@@ -11,6 +11,7 @@ import typer
 from rich.console import Console
 
 from ipv8lab.address import IPv8Address
+from ipv8lab.draft import is_04
 from ipv8lab.traceroute8 import (
     DEFAULT_MAX_HOPS,
     Topology,
@@ -19,6 +20,7 @@ from ipv8lab.traceroute8 import (
     build_linear_topology,
     build_loop_topology,
     build_multi_path_topology,
+    build_support8_topology,
     traceroute,
 )
 
@@ -42,11 +44,13 @@ def _print_result(result: TracerouteResult, as_json: bool) -> None:
             console.print(f"[red]Error:[/red] {result.error}")
         return
 
-    for hop in result.hops:
+    markers = result.markers() if is_04() else [[] for _ in result.hops]
+    for hop, hop_markers in zip(result.hops, markers):
         status = "[green]reached[/green]" if hop.reached else hop.icmp_type.name
+        tags = "".join(f" \\[{m}]" for m in hop_markers)
         console.print(
             f"  {hop.ttl:>2}  {str(hop.address):<30}  "
-            f"{hop.rtt_ms:>7.2f} ms  {hop.router_name:<10}  {status}"
+            f"{hop.rtt_ms:>7.2f} ms  {hop.router_name:<10}  {status}{tags}"
         )
 
     if result.completed:
@@ -94,6 +98,17 @@ def cmd_linear(
 ) -> None:
     """Traceroute over a linear chain of routers."""
     topo, src, dst = build_linear_topology(hops)
+    result = traceroute(topo, src, dst, max_hops=max_hops)
+    _print_result(result, as_json)
+
+
+@app.command("support8")
+def cmd_support8(
+    max_hops: int = typer.Option(DEFAULT_MAX_HOPS, "--max-hops", "-m", help="Maximum TTL."),
+    as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
+) -> None:
+    """Traceroute over the example path of draft-thain-support8-00 Section 3.6 (markers with --draft 04)."""
+    topo, src, dst = build_support8_topology()
     result = traceroute(topo, src, dst, max_hops=max_hops)
     _print_result(result, as_json)
 

@@ -69,6 +69,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   prefix and ASNs, the interior link convention, the -02 CGNAT model, PVRST, compliance tiers, NIC
   rate limits) keep working as -02 features; under -04 they raise `Draft04Warning`, and their CLI
   groups print one notice to stderr, leaving JSON on stdout intact.
+- ICMP for IPv8 per draft-thain-support8-00 Part II in `ipv8lab.icmp8`: ordinary ICMP in the shim
+  packet; errors sent from the responder's RN to the original Source RN, quoting the original IPv4
+  header and 8 octets (not the shim), never with an RN the router does not hold, and never about
+  ICMP errors, broadcast or multicast destinations or non-first fragments; Echo (bare ICMP for a
+  plain IPv4 target); Redirect only within one RN and dropped with a NetLog8 E3 event on an
+  external interface; Fragmentation Needed net of the shim (32 less for 8-over-4), reports below
+  576 ignored and repeated reductions from one source raising E3.
+- traceroute8 markers under -04 (RN change, RINE, XLATE8, scoped link, destination) and
+  `ipv8lab traceroute support8`, the example path of support8 Section 3.6.
 - `address_key()`: a key for an address that does not depend on how it is written.
 - `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).

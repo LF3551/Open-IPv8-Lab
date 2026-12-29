@@ -26,6 +26,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
+from ipv8lab import draft as _draft
 from ipv8lab.address import IPv8Address
 from ipv8lab.icmpv8 import (
     ICMPv8Type,
@@ -113,11 +114,29 @@ class TracerouteResult:
     def hop_count(self) -> int:
         return len(self.hops)
 
+    def markers(self) -> list[list[str]]:
+        """traceroute8 markers per hop (support8 Section 3.6): RN change, RINE, XLATE8, scoped link."""
+        from ipv8lab.icmp8 import hop_markers
+
+        out: list[list[str]] = []
+        previous: IPv8Address | None = self.src
+        for hop in self.hops:
+            out.append(hop_markers(previous, hop.address, destination=hop.reached))
+            previous = hop.address
+        return out
+
     def path_addresses(self) -> list[str]:
         """Return list of hop addresses as strings."""
         return [str(h.address) for h in self.hops]
 
     def to_dict(self) -> dict[str, object]:
+        data = self._to_dict_02()
+        if _draft.is_04():
+            for hop, markers in zip(data["hops"], self.markers()):  # type: ignore[call-overload]
+                hop["markers"] = markers
+        return data
+
+    def _to_dict_02(self) -> dict[str, object]:
         return {
             "src": str(self.src),
             "dst": str(self.dst),
@@ -309,6 +328,26 @@ def build_linear_topology(hops: int = 5) -> tuple[Topology, IPv8Address, IPv8Add
     src = topo.routers["R0"].address
     dst = topo.routers[f"R{hops - 1}"].address
     return topo, src, dst
+
+
+def build_support8_topology() -> tuple[Topology, IPv8Address, IPv8Address]:
+    """The example path of draft-thain-support8-00 Section 3.6, written as locators.
+
+    host → Zone Server → edge → scoped link (222.x) → RINE (200.x) → destination
+    """
+    topo = Topology()
+    path = [
+        ("host", "1115169-10.10.8.10"),
+        ("zone-server", "1115169-10.10.8.254"),
+        ("edge", "1115169-10.1.1.1"),
+        ("scoped", "222.1.1.1-10.255.0.1"),
+        ("rine", "200.12.1.22-10.0.0.1"),
+        ("destination", "64500-192.0.2.8"),
+    ]
+    for i, (name, address) in enumerate(path):
+        routes = {"*": path[i + 1][0]} if i < len(path) - 1 else {}
+        topo.add_router(name, address, routes)
+    return topo, topo.routers["host"].address, topo.routers["destination"].address
 
 
 def build_diamond_topology() -> tuple[Topology, IPv8Address, IPv8Address]:
