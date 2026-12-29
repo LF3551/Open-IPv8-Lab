@@ -15,6 +15,8 @@ from ipv8lab.route_space_protection import (
     SessionKind,
 )
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 
 def rn(dotted: str) -> int:
     return int(ipaddress.IPv4Address(dotted))

@@ -15,6 +15,8 @@ from ipv8lab.address import IPv8Address
 from ipv8lab.cli.main import app
 from ipv8lab.draft import Draft
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 runner = CliRunner()
 
 
@@ -228,7 +230,11 @@ def test_af_inet8_is_46():
 
 @pytest.mark.parametrize(
     ("text", "error"),
-    [("x.1.2.3.4", "Invalid ASN"), ("4294967296.1.2.3.4", "ASN must be"), ("64500.1.x.3.4", "Non-integer octet")],
+    [
+        ("x.1.2.3.4", "Invalid ASN"),
+        ("4294967296.1.2.3.4", "ASN must be"),
+        ("64500.1.x.3.4", "Non-integer octet"),
+    ],
 )
 def test_asn_notation_errors(text, error):
     from ipv8lab.errors import IPv8LabError

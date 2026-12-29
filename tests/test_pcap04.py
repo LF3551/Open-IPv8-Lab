@@ -23,6 +23,8 @@ from ipv8lab.cli.main import app
 from ipv8lab.errors import InvalidPacketError
 from ipv8lab.pcap_export import PcapWriter
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 runner = CliRunner()
 
 

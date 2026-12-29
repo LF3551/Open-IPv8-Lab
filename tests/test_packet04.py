@@ -26,6 +26,8 @@ from ipv8lab.nat8 import NATGateway, NATMode
 from ipv8lab.packet import HEADER_SIZE, HEADER_SIZE_04, IPv8Packet, header_size
 from ipv8lab.pcap_export import DLT_USER0, LINKTYPE_ETHERNET, PcapReader, PcapWriter
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 
 @pytest.fixture
 def d04():

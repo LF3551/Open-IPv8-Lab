@@ -10,6 +10,13 @@ import pytest
 from ipv8lab import draft
 
 
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "draft02: the test starts on -02 even under --draft 04 and selects -04 itself where it needs it",
+    )
+
+
 def pytest_addoption(parser):
     parser.addoption(
         "--draft",
@@ -28,6 +35,8 @@ def _start_every_test_on_one_revision(monkeypatch, request):
     """
     monkeypatch.delenv(draft.ENV_VAR, raising=False)
     revision = draft.Draft(request.config.getoption("--draft"))
+    if request.node.get_closest_marker("draft02"):
+        revision = draft.Draft.D02  # the test picks its revisions itself
     if revision is draft.Draft.D04:
         monkeypatch.setenv(draft.ENV_VAR, "04")  # so CLI invocations start on -04 too
     previous = draft.set_current(revision)

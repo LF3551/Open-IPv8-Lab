@@ -31,6 +31,8 @@ from ipv8lab.locator import (
     route_space,
 )
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 
 def rn(dotted: str) -> int:
     return int(ipaddress.IPv4Address(dotted))
