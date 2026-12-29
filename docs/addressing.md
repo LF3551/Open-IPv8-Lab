@@ -230,3 +230,19 @@ S    0-0.0.0.0/0 [1/0] via 1115169-10.10.8.254 even
 8D   64501 [230/0] via 198.51.100.7 (8-over-4, from DNS)
 ```
 
+## ACL8 under draft-04 (support8 Part IV)
+
+`ipv8lab.acl8` enforces three layers: the operator's list, the auto-ACL an authenticated device
+declares in its `ipv8:` JWT claims, and default deny. Rules use the `<RN>-<LA>` form:
+
+```
+access-list 10 deny ip 64500-0.0.0.0/0 any        ! everything from RN 64500
+access-list 10 deny ip 0-0.0.0.0/0 any            ! all plain IPv4 (RN 0) traffic
+access-list 10 permit ip 222.*.*.*-0.0.0.0/0 127.10.10.*-0.0.0.0/0
+access-list 20 permit tcp any host db.internal eq 5432 program com.company.webserver log
+```
+
+A rule with `program` or `service` matches only that process, so malware listening on a declared
+port is still denied. Under the strict DNS policy (`dns-lookup mode strict`) a flow passes only if a
+DNS8 answer produced it.
+

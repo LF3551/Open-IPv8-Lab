@@ -97,6 +97,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- ACL8 per draft-thain-support8-00 Part IV in `ipv8lab.acl8`: the three-layer model (the manual
+  list, the auto-ACL from an authenticated device's `ipv8:` JWT claims, default deny with a
+  SEC-ALERT); program and service identity, so a process masquerading on a declared port is
+  blocked; the rule syntax of Section 5.4 (`<RN>-<LA>` with prefixes or wildcard masks, the RN
+  exact, wildcarded as a whole or by octet in the private, scoped and RINE spaces, plain IPv4 as RN
+  0, DNS names kept on failure and retried every 60 s, an implicit deny); the DNS policy normal /
+  strict with per-interface overrides and the Policy_Strict drops (no DNS answer, RPKI invalid);
+  `whois` accepted as reserved; E3, POLICY and surge SEC-ALERT events; no packets until the policy
+  loads; management port rules not changeable through the management interface.
 - Route8 per draft-thain-support8-00 Part III in `ipv8lab.route8`: dispatch in the order of Section
   4.2; native, Provider Edge (RD/RT `<RN>:65535`, type 2) and per-RN tables (automatic for 222 and
   201, never for 127); one RN, one target; VRF names `ipv8-<RN>` and devices `ipv8-xxxx-xxxx`; RN

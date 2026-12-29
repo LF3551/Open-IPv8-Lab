@@ -162,6 +162,7 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [ ] Primary RN from DHCP option 222 (DHCP8)
 - [x] DNS8: A8 and ZS records, handles from `198.18.0.0/15` for IPv4-only clients, availability (`ipv8lab.dns8`, support8 Part V)
 - [x] Route8: dispatch, forwarding modes (native, Provider Edge, per-RN table), VRF names, RN resolution through DNS, wildcard RNs (`ipv8lab.route8`, support8 Part III)
+- [x] ACL8: three layers (manual, auto-ACL from JWT claims with program and service identity, default deny), `<RN>-<LA>` rules with wildcard masks, DNS policy normal / strict (`ipv8lab.acl8`, support8 Part IV)
 - [ ] BGP8 as BGP-4 carrying IPv8 reachability; Cost Factor moved to BGP8x
 - [x] WHOIS8 marked deprecated in favour of RPKI and ASPA
 - [x] Features -04 removed or replaced (/16 minimum prefix, interop prefix and ASNs, interior link
