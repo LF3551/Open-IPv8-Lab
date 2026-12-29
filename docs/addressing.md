@@ -156,3 +156,25 @@ Two -02 checks have no counterpart in -04: the per-packet "source must be the pe
 (-04 Section 10.2 uses RPKI origin validation of advertisements instead) and the /16 minimum
 prefix rule.
 
+## ARP8 under draft-04 (support8 Part I)
+
+`ipv8lab.arp8` implements ARP8 as support8 specifies it. ARP8 is ARP with an 8-octet protocol
+address (Route Number, then Local Address) and protocol type 0x88B5, carried in ordinary ARP
+frames (EtherType 0x0806). It is how a neighbour proves it speaks IPv8:
+
+| Time | Step |
+|---|---|
+| 0 ms | ARP8 request for `<RN>-<LA>` |
+| 50 ms | ARP8 request to any Route Number, `255.255.255.255-<LA>` |
+| 100 ms | plain ARP for `<LA>`, only if `<RN>` is the interface's or the subnet's Route Number and no IPv8 device of another Route Number answered step 2 |
+
+An answer for another Route Number fails the entry: the packets are dropped, never sent as bare
+IPv4 into the wrong Route Number. An IPv4-only neighbour is recorded in the Route Number of its
+subnet. The mode (`ipv8` / `ipv4`) is fixed for the life of the entry; an entry in use is
+re-confirmed every 30 seconds in that mode, and an idle entry is removed after 300 seconds.
+
+Before using an address a device sends an ARP8 probe and an ARP probe; the ARP probe is needed even
+on an all-IPv8 segment, because Local Addresses are unique per broadcast domain whatever their
+Route Numbers. Received ARP8 packets with a system-space Route Number are dropped, and a Route
+Number not seen on the segment raises ARP8-UNEXPECTED-RN, rate-limited.
+

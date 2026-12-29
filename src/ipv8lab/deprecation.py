@@ -65,6 +65,13 @@ CHANGES: dict[str, Change] = {
         "-04 uses the Route Connect space 201.r.r.r for private CGNAT (-04 Sections 4.2 and 5.4).",
         "Route Connect Route Numbers",
     ),
+    "arp8": Change(
+        "The -02 ARP8 version selection (dual probe and IPv8-to-IPv4 downgrade)",
+        "replaced",
+        "-04 ARP8 resolves in three steps and never sends bare IPv4 across Route Numbers "
+        "(draft-thain-support8-00 Part I).",
+        "ipv8lab.arp8",
+    ),
     "pvrst": Change(
         "PVRST for Zone Server pairs (-02 Section 17.4)",
         "removed",

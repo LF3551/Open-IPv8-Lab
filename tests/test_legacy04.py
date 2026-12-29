@@ -212,6 +212,7 @@ class TestDeprecation:
             (["interop", "--help"], "127.127.0.0/16"),
             (["ilink", "--help"], "interior link"),
             (["cgnat", "--help"], "CGNAT"),
+            (["arp8", "--help"], "three steps"),
         ],
     )
     def test_cli_notice_goes_to_stderr(self, args, match):

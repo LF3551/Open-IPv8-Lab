@@ -78,6 +78,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   576 ignored and repeated reductions from one source raising E3.
 - traceroute8 markers under -04 (RN change, RINE, XLATE8, scoped link, destination) and
   `ipv8lab traceroute support8`, the example path of support8 Section 3.6.
+- ARP8 per draft-thain-support8-00 Part I in `ipv8lab.arp8`: ARP8 and ARP packets (protocol type
+  0x88B5, 8-octet protocol address, operations 1, 2, 26, 27; RARP operations and the withdrawn
+  protocol types refused); three-step resolution at 0/50/100 ms in which an answer for another
+  Route Number fails the entry instead of falling back to bare IPv4; a cache whose mode is fixed per
+  entry, re-confirmed every 30 s in the recorded mode and removed after 300 s idle; the segment's
+  subnet table (longest subnet, ARP8-SUBNET-AMBIGUOUS, thresholds 8/16/32 raised once, at most 255
+  subnets, never stopping the segment) and the subnet query; duplicate address detection (ARP8
+  probe and ARP probe, ARP8-DUPLICATE), RFC 5227 defence without an announcement storm, gratuitous
+  ARP8 handling, and validation on receipt (reserved RNs dropped, per-link trust list,
+  ARP8-UNEXPECTED-RN rate-limited). The -02 `arp8` CLI group warns under -04.
 - `address_key()`: a key for an address that does not depend on how it is written.
 - `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
