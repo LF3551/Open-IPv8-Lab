@@ -319,3 +319,16 @@ class IPv8Address:
 
     def __repr__(self) -> str:
         return f"IPv8Address({self})"
+
+
+def address_key(address: "str | IPv8Address") -> int:
+    """A key for an address that does not depend on how it is written.
+
+    ``str()`` of an address follows the current draft revision, so strings must
+    not be used as keys: ``64500-10.0.0.1``, ``64500.10.0.0.1`` and
+    ``0.0.251.244.10.0.0.1`` are the same address and get the same key.
+    """
+    if isinstance(address, IPv8Address):
+        return address.to_int()
+    return IPv8Address.parse(address).to_int()
+

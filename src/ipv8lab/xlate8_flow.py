@@ -29,7 +29,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from ipv8lab.address import IPv8Address
+from ipv8lab.address import IPv8Address, address_key
 from ipv8lab.companions import XLATE8Entry, XLATE8Table
 from ipv8lab.dns_a8 import A8Record
 from ipv8lab.netlog8 import NetLog8Client, NetLog8Facility
@@ -265,9 +265,9 @@ class NorthSouthFlow:
         against known external addresses.
         """
         # Reverse lookup: find entry where external_address matches packet.dst
-        dst_str = str(packet.dst)
+        wanted = address_key(packet.dst)
         for entry in self._xlate.entries():
-            if entry.external_address == dst_str and entry.external_port == external_port:
+            if address_key(entry.external_address) == wanted and entry.external_port == external_port:
                 internal_dst = IPv8Address.parse(entry.internal_address)
                 translated = IPv8Packet(
                     src=packet.src,

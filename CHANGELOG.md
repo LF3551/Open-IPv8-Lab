@@ -42,9 +42,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Under -04, `IPv8Address` prints the locator and classifies by -04: RINE is 200, 222 is a scoped
   RN, 255.r.r.r is the system space rather than multicast, and the -02 interop prefix and private
   ASNs are gone. New `is_system()` and `is_la_broadcast()`. Behaviour under -02 is unchanged.
+- `IPv8Packet` encodes by the current revision: under -04 `to_bytes()` / `from_bytes()` use the shim
+  and an IPv4 packet whose header carries TOS, Identification, Flags, Fragment Offset, TTL and
+  Protocol, with the IPv4 header checksum. Every module built on `IPv8Packet` produces -04 packets
+  under `--draft 04`. `packet.header_size()` is 28 or 32; fragmentation and `ipv8lab frag` use it,
+  so -04 fragments are ordinary IPv4 fragments (checked with scapy and Wireshark).
+- `.iv8cap` files written under -04 carry `# Draft: 04` and are read back by that revision; -02
+  files are byte for byte as before. `PcapWriter` writes Ethernet frames under -04 and `PcapReader`
+  decodes a file by its link type, including 8-over-4 frames.
+- `address_key()`: a key for an address that does not depend on how it is written.
+- `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
 
 ### Fixed
+- NAT8 kept its mappings under `str(address)` and XLATE8 matched addresses as strings, so a mapping
+  could not be found when the same address was written in another notation, as happens once `str()`
+  prints the -04 locator. Both now compare addresses with `address_key()`.
 - `AF_INET8` is 46, the value of the Linux reference implementation (draft-04 Section 7.6); it was
   30, which is `AF_TIPC` on Linux. -02 gave no number.
 - `addr parse` named a locator input "Full 8-octet notation"; it now says "Locator <RN>-<LA> (draft-04)".

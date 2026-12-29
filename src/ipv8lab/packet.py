@@ -1,7 +1,16 @@
 # Copyright 2026 Aleksei Aleinikov
 # SPDX-License-Identifier: Apache-2.0
 
-"""IPv8 Packet Format per draft-thain-ipv8-02 Section 5.1.
+"""IPv8 packets: one logical packet, encoded by the current draft revision.
+
+Under draft-thain-ipv8-02 (the default) :meth:`IPv8Packet.to_bytes` writes the
+28-octet header of -02 Section 5.1, described below.  Under -04 (``ipv8lab
+--draft 04`` or :func:`ipv8lab.draft.use`) it writes the 12-octet shim followed
+by an IPv4 packet (-04 Section 7): TOS, Identification, Flags, Fragment Offset,
+TTL and Protocol are the fields of that IPv4 header, the Local Addresses are its
+source and destination, and the checksum is the IPv4 header checksum.
+
+-02 header (Section 5.1 of -02):
 
 Header layout (32 bytes):
 
@@ -43,6 +52,8 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass, field
 
+from ipv8lab import draft as _draft
+from ipv8lab import shim as _shim
 from ipv8lab.address import IPv8Address
 from ipv8lab.checksum import crc32_checksum
 from ipv8lab.errors import ChecksumMismatchError, InvalidPacketError
@@ -63,6 +74,23 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)  # 28 bytes
 IPV8_VERSION = 8
 IPV8_IHL = 7  # 28 / 4 = 7 (header length in 32-bit words)
 
+HEADER_SIZE_04 = _shim.SHIM_LEN + _shim.IPV4_MIN_HEADER  # 32: shim + IPv4 header
+IPV4_IHL = 5
+
+
+def header_size() -> int:
+    """Octets in front of the payload under the current revision: 28 for -02, 32 for -04."""
+    return HEADER_SIZE_04 if _draft.is_04() else HEADER_SIZE
+
+
+def _default_ihl() -> int:
+    return IPV4_IHL if _draft.is_04() else IPV8_IHL
+
+
+def _split(addr: IPv8Address) -> tuple[int, int]:
+    value = addr.to_int()
+    return value >> 32, value & 0xFFFF_FFFF
+
 PROTO_ICMP = 1
 PROTO_TCP = 6
 PROTO_UDP = 17
@@ -77,7 +105,7 @@ class IPv8Packet:
     dst: IPv8Address
     payload: bytes = b""
     version: int = IPV8_VERSION
-    ihl: int = IPV8_IHL
+    ihl: int = field(default_factory=_default_ihl)
     tos: int = 0
     identification: int = 0
     flags: int = 0
@@ -89,7 +117,9 @@ class IPv8Packet:
     _checksum: int = field(default=0, init=False, repr=False)
 
     def to_bytes(self) -> bytes:
-        """Serialize the packet to bytes."""
+        """Serialize the packet: the -02 header, or under -04 the shim and an IPv4 packet."""
+        if _draft.is_04():
+            return self._to_bytes_04()
         total_length = HEADER_SIZE + len(self.payload)
         version_ihl = (self.version << 4) | (self.ihl & 0x0F)
         flags_frag = ((self.flags & 0x07) << 13) | (self.fragment_offset & 0x1FFF)
@@ -121,9 +151,58 @@ class IPv8Packet:
         )
         return header + self.payload
 
+    def _to_bytes_04(self) -> bytes:
+        src_rn, src_la = _split(self.src)
+        dst_rn, dst_la = _split(self.dst)
+        total_length = _shim.IPV4_MIN_HEADER + len(self.payload)
+        if total_length > 0xFFFF:
+            raise InvalidPacketError(f"IPv4 packet too long: {total_length} octets")
+        for name, value, top in (("tos", self.tos, 0xFF), ("identification", self.identification, 0xFFFF),
+                                 ("ttl", self.ttl, 0xFF), ("protocol", self.protocol, 0xFF),
+                                 ("flags", self.flags, 0x7), ("fragment_offset", self.fragment_offset, 0x1FFF)):
+            if not 0 <= value <= top:
+                raise InvalidPacketError(f"{name} out of range for an IPv4 header: {value}")
+        flags_frag = (self.flags << 13) | self.fragment_offset
+        header = struct.pack(
+            "!BBHHHBBHII", 0x45, self.tos, total_length, self.identification, flags_frag,
+            self.ttl, self.protocol, 0, src_la, dst_la,
+        )
+        self._checksum = _shim.internet_checksum(header)
+        header = header[:10] + struct.pack("!H", self._checksum) + header[12:]
+        return _shim.Shim(src_rn, dst_rn, version=self.version).pack() + header + self.payload
+
+    @classmethod
+    def _from_bytes_04(cls, data: bytes, *, verify: bool) -> "IPv8Packet":
+        if len(data) < HEADER_SIZE_04:
+            raise InvalidPacketError(f"Packet too short: {len(data)} bytes, need at least {HEADER_SIZE_04}")
+        shim = _shim.Shim.unpack(data)
+        if shim.version != IPV8_VERSION:
+            raise _shim.PacketDropped(f"Shim Version {shim.version} is not the IPv8 value {IPV8_VERSION}")
+        inner = data[_shim.SHIM_LEN:]
+        header = _shim.parse_ipv4(inner, verify_checksum=False)
+        if verify and _shim.internet_checksum(inner[: header.header_length]) != 0:
+            raise ChecksumMismatchError("IPv4 header checksum verification failed")
+        pkt = cls(
+            src=IPv8Address.from_int((shim.source_rn << 32) | header.source),
+            dst=IPv8Address.from_int((shim.destination_rn << 32) | header.destination),
+            payload=inner[header.header_length : header.total_length],
+            version=shim.version,
+            ihl=header.ihl,
+            tos=inner[1],
+            identification=header.identification,
+            flags=header.flags,
+            fragment_offset=header.fragment_offset,
+            ttl=header.ttl,
+            protocol=header.protocol,
+        )
+        pkt._checksum = header.checksum
+        return pkt
+
     @classmethod
     def from_bytes(cls, data: bytes, *, verify: bool = True) -> "IPv8Packet":
-        """Deserialize a packet from bytes."""
+        """Deserialize a packet: the -02 header, or under -04 the shim and an IPv4 packet."""
+        if _draft.is_04():
+            return cls._from_bytes_04(data, verify=verify)
         if len(data) < HEADER_SIZE:
             raise InvalidPacketError(
                 f"Packet too short: {len(data)} bytes, need at least {HEADER_SIZE}"

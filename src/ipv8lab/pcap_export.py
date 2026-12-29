@@ -27,6 +27,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ipv8lab.capture import CapturedPacket, PacketCapture
+from ipv8lab import draft as _draft
+from ipv8lab import shim as _shim
 from ipv8lab.packet import IPv8Packet
 
 # --- PCAP constants ---
@@ -36,6 +38,8 @@ PCAP_VERSION_MAJOR = 2
 PCAP_VERSION_MINOR = 4
 PCAP_SNAPLEN = 65535
 DLT_USER0 = 147                  # user-defined link type
+LINKTYPE_ETHERNET = 1            # draft-04 packets in Ethernet frames
+ETHERNET_DEFAULT_MACS = bytes.fromhex("020000000002" "020000000001")  # dst, src
 
 # Global header: magic(4) + ver_major(2) + ver_minor(2) + thiszone(4) +
 #                sigfigs(4) + snaplen(4) + linktype(4) = 24 bytes
@@ -96,7 +100,10 @@ class PcapStats:
 class PcapWriter:
     """Writes IPv8 packets to PCAP format."""
 
-    def __init__(self, link_type: int = DLT_USER0) -> None:
+    def __init__(self, link_type: int | None = None) -> None:
+        # -02 packets use DLT_USER0; -04 packets go in Ethernet frames (EtherType 0x88B5).
+        if link_type is None:
+            link_type = LINKTYPE_ETHERNET if _draft.is_04() else DLT_USER0
         self._link_type = link_type
         self._records: list[tuple[int, int, bytes]] = []  # (ts_sec, ts_usec, raw)
 
@@ -111,6 +118,8 @@ class PcapWriter:
     ) -> None:
         """Add a packet with a nanosecond timestamp."""
         raw = packet.to_bytes()
+        if self._link_type == LINKTYPE_ETHERNET:
+            raw = ETHERNET_DEFAULT_MACS + struct.pack("!H", _shim.ETH_P_IPV8) + raw
         ts_sec = timestamp_ns // 1_000_000_000
         ts_usec = (timestamp_ns % 1_000_000_000) // 1_000
         self._records.append((ts_sec, ts_usec, raw))
@@ -195,11 +204,27 @@ class PcapReader:
 
             timestamp_ns = ts_sec * 1_000_000_000 + ts_usec * 1_000
             try:
-                pkt = IPv8Packet.from_bytes(raw)
+                pkt = self._decode(raw)
                 self._packets.append(CapturedPacket(timestamp_ns=timestamp_ns, packet=pkt))
             except Exception:  # noqa: BLE001
                 # Skip non-IPv8 or malformed packets
                 continue
+
+    def _decode(self, raw: bytes) -> IPv8Packet:
+        """Decode a record by the file's link type, not by the current revision."""
+        if self._link_type != LINKTYPE_ETHERNET:
+            with _draft.use(_draft.Draft.D02):
+                return IPv8Packet.from_bytes(raw)
+        if len(raw) < 14:
+            raise ValueError("Ethernet frame too short")
+        ethertype = struct.unpack("!H", raw[12:14])[0]
+        payload = raw[14:]
+        if ethertype == _shim.ETH_P_IP:
+            payload = _shim.unwrap_8over4(payload)
+        elif ethertype != _shim.ETH_P_IPV8:
+            raise ValueError(f"Not an IPv8 frame: EtherType {ethertype:#06x}")
+        with _draft.use(_draft.Draft.D04):
+            return IPv8Packet.from_bytes(payload)
 
     @property
     def link_type(self) -> int:
