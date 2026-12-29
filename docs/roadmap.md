@@ -160,7 +160,7 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [x] traceroute8 markers: RN change, RINE, XLATE8, scoped link (support8 Section 3.6)
 - [x] ARP8 three-step resolution and the ARP8 subnet query (`ipv8lab.arp8`, support8 Part I)
 - [ ] Primary RN from DHCP option 222 (DHCP8)
-- [ ] DNS8 handles from `198.18.0.0/15` for IPv4-only clients
+- [x] DNS8: A8 and ZS records, handles from `198.18.0.0/15` for IPv4-only clients, availability (`ipv8lab.dns8`, support8 Part V)
 - [ ] Forwarding modes: native, Provider Edge and per-RN table
 - [ ] BGP8 as BGP-4 carrying IPv8 reachability; Cost Factor moved to BGP8x
 - [x] WHOIS8 marked deprecated in favour of RPKI and ASPA

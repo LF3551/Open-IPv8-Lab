@@ -88,6 +88,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   probe and ARP probe, ARP8-DUPLICATE), RFC 5227 defence without an announcement storm, gratuitous
   ARP8 handling, and validation on receipt (reserved RNs dropped, per-link trust list,
   ARP8-UNEXPECTED-RN rate-limited). The -02 `arp8` CLI group warns under -04.
+- DNS8 per draft-thain-support8-00 Part V in `ipv8lab.dns8`: A8 RDATA (RN then LA) and ZS records
+  (MX-style preference and target; RDATA identical to MX), `<RN>.asn.arpa` / `<RN>.asn.openipv8.org`
+  and anycast names, RFC 3597 generic notation, target selection (lowest reachable preference,
+  equal targets share), the IPv8 view of A-only names (RN 0), per-interface handle pools for
+  IPv4-only clients (198.18.0.0/15, 131,072 per interface; own RN and the Internet get real
+  addresses, any other RN a sticky handle from the first lookup, keyed on the client, released
+  after the last use; no answer for an unagreed scoped RN; self lookups), and availability
+  (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
+- scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
 - `address_key()`: a key for an address that does not depend on how it is written.
 - `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).

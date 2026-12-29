@@ -178,3 +178,28 @@ on an all-IPv8 segment, because Local Addresses are unique per broadcast domain 
 Route Numbers. Received ARP8 packets with a system-space Route Number are dropped, and a Route
 Number not seen on the segment raises ARP8-UNEXPECTED-RN, rate-limited.
 
+## DNS8 under draft-04 (support8 Part V)
+
+`ipv8lab.dns8`:
+
+- **A8** RDATA is the Route Number then the Local Address (8 octets). A name may have A and A8
+  records; to an IPv8 client, a name with only A records is in Route Number 0.
+- **ZS** lists a Route Number's Zone Servers with MX-style preferences under `<RN>.asn.arpa`
+  (`<RN>.asn.openipv8.org` until that zone is delegated). The anycast name comes first:
+
+```
+1115169.asn.arpa. 3600 IN ZS 10 anycast.1115169.asn.arpa.
+1115169.asn.arpa. 3600 IN ZS 20 zs-lon.example.net.
+1115169.asn.arpa. 3600 IN ZS 20 zs-nyc.example.net.
+```
+
+  A sender uses the lowest preference that still has a reachable target; equal targets share the
+  traffic. Unmodified DNS servers carry both types in the RFC 3597 notation (`\# 8 001104210a01010a`).
+- **Handles.** An IPv4-only client asking for a name in another Route Number always gets a handle
+  from `198.18.0.0/15`, from the first lookup; names in its own Route Number and on the Internet
+  get their real addresses. Handles are sticky per client and target, per Zone Server interface,
+  and return to the pool after their last use. A scoped Route Number without an agreed session is
+  not resolved.
+- **Availability.** An A8 address with no successful connection for five minutes is withdrawn
+  from answers until successes resume.
+
