@@ -138,3 +138,21 @@ Under -04, `IPv8Address` follows Sections 4.2, 5.4 and 6:
 New in both: `is_system()` (RN 224 or 255) and `is_la_broadcast()` (LA 255.255.255.255, never
 forwarded across an RN boundary, Section 6.4).
 
+### Address usage, validation, border filtering and multicast under -04
+
+With `--draft 04`, `ipv8lab usage`, `ipv8lab.validation`, `ipv8lab.security.IngressFilter` and
+`ipv8lab.multicast` follow -04:
+
+| Module | Under -04 |
+|---|---|
+| `usage table` / `usage classify` | one row per route space and RN block: `0-n.n.n.n`, RIR ASN pool, 127 private, 200 RINE (peering), 201 Route Connect, 222 scoped, 223 experimental, reserved pools, 224, the broadcast RN, 255, and LA 255.255.255.255 |
+| `validate_prefix` | scope from the route space: public = global, 127 = internal, 201/222 = agreed sessions only, 200 = RINE peers only, 224/255 = never routed, broadcast and multicast LAs = local only |
+| `check_egress` | Route Space Protection at an outside interface (Section 10.3) and the broadcast rule (Section 6.4) |
+| `check_asn_reservation` | Table 1: only the RIR ASN pool (leading octet 0, RN 0 excluded) is allocatable |
+| `IngressFilter` | system RNs dropped; private and scoped RNs not accepted from outside; broadcast and multicast stopped at the boundary |
+| `classify_multicast` | 255.r.r.r is the system space; multicast is IPv4 multicast in the LA within one RN, named from the IANA registry |
+
+Two -02 checks have no counterpart in -04: the per-packet "source must be the peer's ASN" rule
+(-04 Section 10.2 uses RPKI origin validation of advertisements instead) and the /16 minimum
+prefix rule.
+

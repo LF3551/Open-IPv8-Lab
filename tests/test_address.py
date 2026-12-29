@@ -15,6 +15,8 @@ from ipv8lab.address import (
 )
 from ipv8lab.errors import InvalidAddressError, InvalidASNError, InvalidOctetError
 
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
+
 
 # --- validate_octet -----------------------------------------------------------
 

@@ -9,6 +9,8 @@ import json
 
 from typer.testing import CliRunner
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.ilink_protection import (
     FilterAction,
@@ -16,6 +18,8 @@ from ipv8lab.ilink_protection import (
     is_interior_link_host,
 )
 from ipv8lab.cli.ilink_protection_cli import app
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 runner = CliRunner()
 

@@ -241,6 +241,7 @@ class TestIngressFilter:
         r = s.check_ingress(src, dst)
         assert r.success
 
+    @pytest.mark.draft02  # -02 rule 18.1; -04 has no per-packet source RN check
     def test_spoofed_source(self):
         s = EndToEndScenario(clock=_FakeClock())
         s.setup_zone()

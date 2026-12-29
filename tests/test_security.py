@@ -3,9 +3,13 @@
 
 """Tests for border router security checks per Section 18."""
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.packet import IPv8Packet
 from ipv8lab.security import IngressFilter, Severity, check_bgp8_prefix_length
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 
 def _pkt(src: str, dst: str) -> IPv8Packet:

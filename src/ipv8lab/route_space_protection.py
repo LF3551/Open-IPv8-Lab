@@ -117,6 +117,21 @@ def _rn_text(rn: int) -> str:
     return locator.render_rn(rn)
 
 
+def outside_egress_problem(rn: int, la: int) -> str | None:
+    """Why an address may not leave an outside interface with a public address, or None.
+
+    Private (127) and scoped (222) RNs, and RFC 1918 addresses in RN 0, never
+    leave such an interface unless the operator override is set (Section 10.3).
+    """
+    octet = _octet(rn)
+    if octet in (PRIVATE_OCTET, SCOPED_OCTET):
+        space = "private" if octet == PRIVATE_OCTET else "scoped"
+        return f"is in the {space} route space and MUST NOT leave an outside interface with a public address"
+    if rn == 0 and any(ipaddress.IPv4Address(la) in net for net in RFC1918):
+        return "is an RFC 1918 address in RN 0 and MUST NOT leave an outside interface with a public address"
+    return None
+
+
 @dataclass
 class RouteSpaceGuard:
     """Applies the Section 10.3 rules and keeps the alerts it raised."""
@@ -246,24 +261,9 @@ class RouteSpaceGuard:
                 Action.ACCEPT, "Not an outside interface with a public address, or override set"
             )
         for label, (rn, la) in (("source", source), ("destination", destination)):
-            octet = _octet(rn)
-            if octet in (PRIVATE_OCTET, SCOPED_OCTET):
-                space = "private" if octet == PRIVATE_OCTET else "scoped"
-                return self._deny(
-                    Action.DROP,
-                    where,
-                    "10.3",
-                    f"{label} {locator.render_locator(rn, la)} is in the {space} route space and MUST NOT leave "
-                    "an outside interface with a public address",
-                )
-            if rn == 0 and any(ipaddress.IPv4Address(la) in net for net in RFC1918):
-                return self._deny(
-                    Action.DROP,
-                    where,
-                    "10.3",
-                    f"{label} {locator.render_locator(rn, la)} is an RFC 1918 address in RN 0 and MUST NOT leave "
-                    "an outside interface with a public address",
-                )
+            problem = outside_egress_problem(rn, la)
+            if problem:
+                return self._deny(Action.DROP, where, "10.3", f"{label} {locator.render_locator(rn, la)} {problem}")
         return Decision(
             Action.ACCEPT, "Public source and destination may leave the outside interface"
         )

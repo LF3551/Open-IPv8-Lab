@@ -24,6 +24,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from ipv8lab import draft as _draft
+from ipv8lab import locator as _locator
 from ipv8lab.address import IPv8Address
 
 
@@ -39,6 +41,7 @@ class MulticastType(str, Enum):
     ISIS8 = "is-is8"
     UNKNOWN_PROTOCOL = "unknown-protocol"
     NOT_MULTICAST = "not-multicast"
+    SYSTEM_RN = "system-rn"  # -04: 255.r.r.r is the system space, not multicast
 
 
 # Cross-ASN protocol multicast prefix → type mapping
@@ -67,8 +70,38 @@ _WELL_KNOWN_GROUPS: dict[tuple[int, int, int, int], str] = {
 }
 
 
+# -04: the inner packet is plain IPv4, so group names come from the IANA IPv4
+# multicast registry rather than from the -02 assignments.
+_IANA_GROUPS: dict[tuple[int, int, int, int], str] = {
+    (224, 0, 0, 1): "All Systems on this Subnet",
+    (224, 0, 0, 2): "All Routers on this Subnet",
+    (224, 0, 0, 5): "OSPFIGP All Routers",
+    (224, 0, 0, 6): "OSPFIGP Designated Routers",
+    (224, 0, 0, 9): "RIP2 Routers",
+    (224, 0, 0, 13): "All PIM Routers",
+    (224, 0, 0, 18): "VRRP",
+    (224, 0, 0, 22): "IGMP",
+}
+
+
+def _classify_04(addr: IPv8Address) -> MulticastType:
+    if _locator.is_system_rn(addr.route_number):
+        return MulticastType.SYSTEM_RN
+    if 224 <= addr.host_part[0] <= 239:
+        return MulticastType.INTRA_ASN  # IPv4 multicast within the RN; filtered at the AS boundary (10.6)
+    return MulticastType.NOT_MULTICAST
+
+
 def classify_multicast(addr: IPv8Address) -> MulticastType:
-    """Classify a multicast address by type."""
+    """Classify a multicast address by type (by the current revision).
+
+    -02: ff.ff.xx.xx protocol prefixes (Sections 10-12).  -04 defines no
+    cross-AS multicast groups (its Section 6.3 refers to itself) and makes
+    255.r.r.r the system space, so multicast is IPv4 multicast in the LA,
+    within one RN.
+    """
+    if _draft.is_04():
+        return _classify_04(addr)
     if addr.is_broadcast():
         return MulticastType.NOT_MULTICAST
     if addr.is_intra_asn_multicast():
@@ -81,7 +114,12 @@ def classify_multicast(addr: IPv8Address) -> MulticastType:
 
 
 def multicast_group_name(addr: IPv8Address) -> str | None:
-    """Return the well-known group name for a multicast address, if any."""
+    """Return the well-known group name for a multicast address, if any.
+
+    -02: the -02 assignments.  -04: the IANA IPv4 multicast registry name.
+    """
+    if _draft.is_04():
+        return _IANA_GROUPS.get(addr.host_part) if 224 <= addr.host_part[0] <= 239 else None
     return _WELL_KNOWN_GROUPS.get(addr.host_part)
 
 
@@ -106,7 +144,7 @@ def analyze_multicast(addr: IPv8Address) -> MulticastInfo:
     """Full analysis of a multicast address."""
     mc_type = classify_multicast(addr)
     group_name = multicast_group_name(addr)
-    routable = mc_type != MulticastType.INTRA_ASN and mc_type != MulticastType.NOT_MULTICAST
+    routable = mc_type not in (MulticastType.INTRA_ASN, MulticastType.NOT_MULTICAST, MulticastType.SYSTEM_RN)
     deprecated = is_deprecated_protocol(addr)
     return MulticastInfo(
         address=addr,

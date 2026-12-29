@@ -3,6 +3,8 @@
 
 """Tests for prefix validation rules per draft-thain-ipv8-02."""
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.validation import (
     RoutingScope,
@@ -10,6 +12,8 @@ from ipv8lab.validation import (
     check_egress,
     validate_prefix,
 )
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 
 class TestValidatePrefix:
