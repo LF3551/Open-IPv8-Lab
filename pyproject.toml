@@ -55,6 +55,8 @@ dev = [
   "pytest-asyncio>=0.24.0",
   "ruff==0.15.22",  # pinned: 0.16 adds rules; Dependabot proposes updates monthly
   "mypy>=1.10.0",
+  "scapy>=2.6",  # independent check of IPv4, ICMP and ARP encodings in the tests
+  "dnspython>=2.6",  # independent check of DNS8 record encodings in the tests
 ]
 
 [project.scripts]
