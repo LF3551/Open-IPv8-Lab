@@ -10,11 +10,15 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.capture import CapturedPacket, PacketCapture
 from ipv8lab.cli.pcap_cli import app
 from ipv8lab.packet import IPv8Packet
 from ipv8lab.pcap_export import PcapWriter
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 runner = CliRunner()
 

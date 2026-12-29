@@ -25,6 +25,8 @@ from ipv8lab.fragmentation import (
 )
 from ipv8lab.packet import IPv8Packet
 
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
+
 
 def _pkt(payload_size: int = 100, flags: int = 0, identification: int = 1) -> IPv8Packet:
     return IPv8Packet(

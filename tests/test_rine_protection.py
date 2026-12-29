@@ -9,6 +9,8 @@ import json
 
 from typer.testing import CliRunner
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.rine_protection import (
     FilterAction,
@@ -17,6 +19,8 @@ from ipv8lab.rine_protection import (
     is_rine_prefix,
 )
 from ipv8lab.cli.rine_protection_cli import app
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 runner = CliRunner()
 

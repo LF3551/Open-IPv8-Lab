@@ -8,6 +8,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.capture import CapturedPacket, PacketCapture
 from ipv8lab.packet import IPv8Packet
@@ -24,6 +26,8 @@ from ipv8lab.pcap_export import (
     _PCAP_GLOBAL_FMT,
     _PCAP_GLOBAL_SIZE,
 )
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 
 def _make_pkt(

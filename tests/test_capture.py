@@ -13,6 +13,8 @@ from ipv8lab.address import IPv8Address
 from ipv8lab.capture import PacketCapture
 from ipv8lab.packet import IPv8Packet
 
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
+
 
 @pytest.fixture()
 def sample_packets() -> list[IPv8Packet]:

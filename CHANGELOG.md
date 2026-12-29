@@ -50,6 +50,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `.iv8cap` files written under -04 carry `# Draft: 04` and are read back by that revision; -02
   files are byte for byte as before. `PcapWriter` writes Ethernet frames under -04 and `PcapReader`
   decodes a file by its link type, including 8-over-4 frames.
+- Under -04, address usage (`ipv8lab usage`), prefix validation, the border ingress filter and
+  multicast classification follow -04 (Sections 4.2, 5.4, 6.4, 10.2, 10.3 and 10.6): a usage table
+  per route space and RN block; routing scope from the route space; egress checked with Route Space
+  Protection; RN reservations from Table 1 (65534 and 65533 are ordinary RIR-pool RNs); ingress drops
+  system-space RNs, keeps private and scoped RNs inside, and stops broadcast and multicast at the
+  boundary; 255.r.r.r is the system space rather than multicast, and multicast group names come from
+  the IANA IPv4 registry. -04 has no per-packet source RN check (it uses RPKI origin validation of
+  advertisements) and no /16 minimum prefix rule, so those -02 checks do not apply under -04.
 - `address_key()`: a key for an address that does not depend on how it is written.
 - `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).

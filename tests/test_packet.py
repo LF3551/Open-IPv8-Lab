@@ -9,6 +9,8 @@ from ipv8lab.address import IPv8Address
 from ipv8lab.errors import ChecksumMismatchError, InvalidPacketError
 from ipv8lab.packet import HEADER_SIZE, IPV8_VERSION, IPv8Packet, PROTO_EXPERIMENTAL
 
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
+
 
 class TestPacketBuildParse:
     def test_roundtrip(self):

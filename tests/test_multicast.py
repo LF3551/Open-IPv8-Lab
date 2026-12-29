@@ -3,6 +3,8 @@
 
 """Tests for multicast/broadcast per Sections 10-12."""
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.multicast import (
     MulticastType,
@@ -11,6 +13,8 @@ from ipv8lab.multicast import (
     is_deprecated_protocol,
     multicast_group_name,
 )
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 
 class TestClassifyMulticast:

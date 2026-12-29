@@ -10,9 +10,9 @@ import json
 import typer
 
 from ipv8lab.addr_usage import (
-    ADDRESS_USAGE_TABLE,
     classify_address,
     usage_summary,
+    usage_table,
 )
 from ipv8lab.address import IPv8Address
 
@@ -32,12 +32,12 @@ def show_table(
                 "external_routing": e.external_routing.value,
                 "note": e.note,
             }
-            for e in ADDRESS_USAGE_TABLE
+            for e in usage_table()
         ]))
     else:
         typer.echo(f"{'Pattern':<30} {'Usage':<35} {'Ext. Routing':<12}")
         typer.echo("-" * 77)
-        for e in ADDRESS_USAGE_TABLE:
+        for e in usage_table():
             typer.echo(f"{e.prefix_pattern:<30} {e.usage:<35} {e.external_routing.value:<12}")
 
 
