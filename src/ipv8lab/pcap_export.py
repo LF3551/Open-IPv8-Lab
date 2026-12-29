@@ -119,6 +119,12 @@ class PcapWriter:
         """Add a CapturedPacket (from PacketCapture)."""
         self.add_packet(captured.packet, captured.timestamp_ns)
 
+    def add_raw(self, raw: bytes, timestamp_ns: int = 0) -> None:
+        """Add an already-encoded record, such as an Ethernet frame for LINKTYPE_ETHERNET."""
+        ts_sec = timestamp_ns // 1_000_000_000
+        ts_usec = (timestamp_ns % 1_000_000_000) // 1_000
+        self._records.append((ts_sec, ts_usec, bytes(raw)))
+
     def add_capture(self, capture: PacketCapture) -> None:
         """Add all packets from a PacketCapture."""
         for cap in capture.packets:

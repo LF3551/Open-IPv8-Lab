@@ -23,6 +23,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `04`, `addr parse` shows the locator, Route Number, Local Address, route space and RN block
   (`--no-asn-simplification` for dotted RNs); `packet build` writes the shim packet (`--ttl`,
   `--protocol`) and `packet parse` applies the receive rules, exiting with status 2 for a dropped packet.
+- draft-04 captures in `ipv8lab.pcap04`: Ethernet frames (native, EtherType 0x88B5; 8-over-4,
+  IPv4 Protocol 253) in LINKTYPE_ETHERNET pcap files, a demo conversation, a reader, and a
+  Wireshark Lua dissector that decodes the shim, hands the inner packet to Wireshark's IPv4
+  dissector and flags packets that must be dropped. `pcap demo/write/dissector --draft 04`
+  (`write --over4`), and `pcap inspect` now recognises Ethernet captures. `ipv8_dissector_04.lua`
+  ships in the repository root.
+- CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
 
 ### Fixed
 - `addr parse` named a locator input "Full 8-octet notation"; it now says "Locator <RN>-<LA> (draft-04)".

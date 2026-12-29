@@ -207,6 +207,13 @@ ipv8lab pcap dissector -o ipv8_dissector.lua
 
 # Export .iv8cap to .pcap
 ipv8lab pcap export trace.iv8cap trace.pcap
+
+# draft-04: Ethernet captures (EtherType 0x88B5, 8-over-4 as IPv4 Protocol 253)
+ipv8lab pcap demo --draft 04 -o demo04.pcap
+ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3 --draft 04 [--over4]
+ipv8lab pcap dissector --draft 04 -o ipv8_dissector_04.lua
+ipv8lab pcap inspect demo04.pcap        # detects the Ethernet link type and applies the receive rules
+tshark -X lua_script:ipv8_dissector_04.lua -r demo04.pcap
 ```
 
 ## frag
