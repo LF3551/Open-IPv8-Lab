@@ -32,7 +32,7 @@ import time
 from dataclasses import dataclass
 from enum import Enum
 
-from ipv8lab.address import IPv8Address
+from ipv8lab.address import IPv8Address, address_key
 from ipv8lab.packet import IPv8Packet
 
 
@@ -139,15 +139,15 @@ class NATGateway:
         self._clock = clock if clock is not None else time.monotonic
 
         # Static & dynamic: internal_addr_str → mapping
-        self._mappings: dict[str, NATMapping] = {}
+        self._mappings: dict[int, NATMapping] = {}  # keyed by address_key()
 
         # Dynamic pool of available external addresses
         self._pool: list[IPv8Address] = []
-        self._pool_used: set[str] = set()
+        self._pool_used: set[int] = set()
 
         # PAT: (internal_addr_str, internal_port) → mapping
-        self._pat_mappings: dict[tuple[str, int], NATMapping] = {}
-        self._pat_reverse: dict[int, tuple[str, int]] = {}  # ext_port → key
+        self._pat_mappings: dict[tuple[int, int], NATMapping] = {}
+        self._pat_reverse: dict[int, tuple[int, int]] = {}  # ext_port → key
         self._pat_address: IPv8Address | None = None
         if pat_address is not None:
             if isinstance(pat_address, str):
@@ -196,7 +196,7 @@ class NATGateway:
             internal_addr=internal, external_addr=external,
             mode=NATMode.STATIC, created=now, last_used=now,
         )
-        self._mappings[str(internal)] = m
+        self._mappings[address_key(internal)] = m
         return m
 
     def add_pool_address(self, addr: str | IPv8Address) -> None:
@@ -228,7 +228,7 @@ class NATGateway:
         if self._mode == NATMode.PAT:
             return self._egress_pat(packet, src_port)
 
-        key = str(packet.src)
+        key = address_key(packet.src)
         mapping = self._mappings.get(key)
 
         if mapping is None and self._mode == NATMode.DYNAMIC:
@@ -271,7 +271,7 @@ class NATGateway:
             return self._ingress_pat(packet, dst_port)
 
         # Reverse lookup: find mapping where external == packet.dst
-        mapping = self._reverse_lookup(str(packet.dst))
+        mapping = self._reverse_lookup(packet.dst)
         if mapping is None:
             self._stats.total_dropped += 1
             return None
@@ -301,7 +301,7 @@ class NATGateway:
             self._stats.total_dropped += 1
             return None
 
-        key = (str(packet.src), src_port)
+        key = (address_key(packet.src), src_port)
         mapping = self._pat_mappings.get(key)
 
         if mapping is None:
@@ -386,22 +386,23 @@ class NATGateway:
 
     def _allocate_dynamic(self, internal: IPv8Address) -> NATMapping | None:
         for addr in self._pool:
-            if str(addr) not in self._pool_used:
-                self._pool_used.add(str(addr))
+            if address_key(addr) not in self._pool_used:
+                self._pool_used.add(address_key(addr))
                 now: float = self._clock()  # type: ignore[operator]
                 m = NATMapping(
                     internal_addr=internal, external_addr=addr,
                     mode=NATMode.DYNAMIC, created=now, last_used=now,
                 )
-                self._mappings[str(internal)] = m
+                self._mappings[address_key(internal)] = m
                 return m
         return None  # pool exhausted
 
     # ---- reverse lookup ----
 
-    def _reverse_lookup(self, external_str: str) -> NATMapping | None:
+    def _reverse_lookup(self, external: str | IPv8Address) -> NATMapping | None:
+        wanted = address_key(external)
         for m in self._mappings.values():
-            if str(m.external_addr) == external_str:
+            if address_key(m.external_addr) == wanted:
                 return m
         return None
 
@@ -426,23 +427,23 @@ class NATGateway:
             ]
             for dk in expired_keys_dyn:
                 m = self._mappings.pop(dk)
-                self._pool_used.discard(str(m.external_addr))
+                self._pool_used.discard(address_key(m.external_addr))
 
     # ---- release ----
 
     def release(self, internal: str | IPv8Address) -> bool:
         """Manually release a dynamic mapping."""
-        key = str(internal)
+        key = address_key(internal)
         m = self._mappings.pop(key, None)
         if m is None:
             return False
         if m.mode == NATMode.DYNAMIC:
-            self._pool_used.discard(str(m.external_addr))
+            self._pool_used.discard(address_key(m.external_addr))
         return True
 
     def release_pat(self, internal: str | IPv8Address, port: int) -> bool:
         """Manually release a PAT mapping."""
-        key = (str(internal), port)
+        key = (address_key(internal), port)
         m = self._pat_mappings.pop(key, None)
         if m is None:
             return False
@@ -452,10 +453,10 @@ class NATGateway:
     # ---- queries ----
 
     def get_mapping(self, internal: str | IPv8Address) -> NATMapping | None:
-        return self._mappings.get(str(internal))
+        return self._mappings.get(address_key(internal))
 
     def get_pat_mapping(self, internal: str | IPv8Address, port: int) -> NATMapping | None:
-        return self._pat_mappings.get((str(internal), port))
+        return self._pat_mappings.get((address_key(internal), port))
 
     def all_mappings(self) -> list[NATMapping]:
         if self._mode == NATMode.PAT:

@@ -43,6 +43,8 @@ from ipv8lab.shim import (
     wrap_8over4,
 )
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 
 def ip(text: str) -> int:
     return int(ipaddress.IPv4Address(text))

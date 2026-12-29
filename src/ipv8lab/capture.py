@@ -6,7 +6,8 @@
 Capture format (.iv8cap):
 - Line-based text file
 - Each line: timestamp_ns hex_encoded_packet
-- Lines starting with # are comments
+- Lines starting with # are comments; ``# Draft: 04`` records that the packets
+  are encoded by draft-thain-ipv8-04 (shim + IPv4).  Files without it are -02.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from ipv8lab import draft as _draft
 from ipv8lab.packet import IPv8Packet
 
 
@@ -56,6 +58,8 @@ class PacketCapture:
         with open(path, "w") as fh:
             fh.write("# IPv8 Lab Packet Capture\n")
             fh.write(f"# Packets: {self.count}\n")
+            if _draft.is_04():  # -02 files stay exactly as before
+                fh.write("# Draft: 04\n")
             for cap in self._packets:
                 raw = cap.packet.to_bytes()
                 hex_data = raw.hex()
@@ -65,9 +69,13 @@ class PacketCapture:
     def load(cls, path: str | Path) -> "PacketCapture":
         """Load packets from a .iv8cap file."""
         cap = cls()
+        revision = _draft.Draft.D02
         with open(path) as fh:
             for line in fh:
                 line = line.strip()
+                if line.lower().startswith("# draft:"):
+                    revision = _draft.Draft(line.split(":", 1)[1].strip())
+                    continue
                 if not line or line.startswith("#"):
                     continue
                 parts = line.split(" ", 1)
@@ -76,7 +84,8 @@ class PacketCapture:
                 ts_str, hex_data = parts
                 ts = int(ts_str)
                 raw = bytes.fromhex(hex_data)
-                pkt = IPv8Packet.from_bytes(raw)
+                with _draft.use(revision):
+                    pkt = IPv8Packet.from_bytes(raw)
                 cap._packets.append(CapturedPacket(timestamp_ns=ts, packet=pkt))
         return cap
 

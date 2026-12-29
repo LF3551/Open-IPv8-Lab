@@ -3,7 +3,11 @@
 
 """IPv8 packet fragmentation and reassembly.
 
-Follows the IPv4 fragmentation model adapted for the 28-byte IPv8 header:
+Follows the IPv4 fragmentation model.  Under draft-thain-ipv8-02 the header is
+the 28-byte IPv8 header; under -04 the packet is a 12-octet shim plus an IPv4
+packet, the fragment fields are those of that IPv4 header (Section 7.1, which
+keeps the fragmentation semantics of RFC 791), and the header in front of the
+payload is 32 octets:
 
 - **Identification**: 16-bit value shared across all fragments of one original
   packet.
@@ -14,8 +18,8 @@ Follows the IPv4 fragmentation model adapted for the 28-byte IPv8 header:
 - **Fragment Offset**: 13-bit value in 8-octet units indicating where in the
   original payload this fragment's data belongs.
 
-MTU includes the 28-byte header, so the maximum payload per fragment is
-``mtu - 28`` bytes, rounded down to a multiple of 8.
+MTU includes the header, so the maximum payload per fragment is ``mtu - 28``
+bytes under -02 and ``mtu - 32`` under -04, rounded down to a multiple of 8.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
-from ipv8lab.packet import HEADER_SIZE, IPv8Packet
+from ipv8lab.packet import HEADER_SIZE, IPv8Packet, header_size
 
 # --- Flag constants ---
 
@@ -38,7 +42,12 @@ FRAG_UNIT = 8
 DEFAULT_MTU = 1500
 
 # Minimum MTU: header + at least one fragment unit
-MIN_MTU = HEADER_SIZE + FRAG_UNIT  # 36
+MIN_MTU = HEADER_SIZE + FRAG_UNIT  # 36 under -02
+
+
+def min_mtu() -> int:
+    """Smallest MTU that carries one fragment unit: 36 under -02, 40 under -04."""
+    return header_size() + FRAG_UNIT
 
 # Maximum number of fragments to accept per reassembly buffer
 MAX_FRAGMENTS = 8192
@@ -75,10 +84,10 @@ def fragment(
     Raises ``FragmentationError`` if the DF flag is set and the packet
     exceeds *mtu*.
     """
-    if mtu < MIN_MTU:
-        raise FragmentationError(f"MTU {mtu} is below minimum {MIN_MTU}")
+    if mtu < min_mtu():
+        raise FragmentationError(f"MTU {mtu} is below minimum {min_mtu()}")
 
-    total_size = HEADER_SIZE + len(packet.payload)
+    total_size = header_size() + len(packet.payload)
 
     # Fits without fragmentation
     if total_size <= mtu:
@@ -92,7 +101,7 @@ def fragment(
 
     ident = identification if identification is not None else packet.identification
 
-    max_payload = mtu - HEADER_SIZE
+    max_payload = mtu - header_size()
     # Round down to 8-byte boundary
     max_payload = (max_payload // FRAG_UNIT) * FRAG_UNIT
     if max_payload == 0:
@@ -131,7 +140,7 @@ def fragment(
 
 def needs_fragmentation(packet: IPv8Packet, mtu: int = DEFAULT_MTU) -> bool:
     """Return True if the packet exceeds *mtu* and would need fragmentation."""
-    return (HEADER_SIZE + len(packet.payload)) > mtu
+    return (header_size() + len(packet.payload)) > mtu
 
 
 def can_fragment(packet: IPv8Packet) -> bool:

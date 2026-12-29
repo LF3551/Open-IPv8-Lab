@@ -16,6 +16,8 @@ from ipv8lab.cli.main import app
 from ipv8lab.draft import DEFAULT_DRAFT, Draft, address_view_04, input_format
 from ipv8lab.dump import address_summary
 
+pytestmark = pytest.mark.draft02  # these tests choose their revision explicitly
+
 runner = CliRunner()
 
 

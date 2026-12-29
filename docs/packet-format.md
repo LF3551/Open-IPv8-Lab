@@ -106,6 +106,24 @@ the rest of the toolkit still uses the -02 header for now.
 - **MTU:** the shim adds 12 octets, 8-over-4 adds 32. IPv8 interfaces default to 9000; on a 1500
   link the inner packet is at most 1488.
 
+`IPv8Packet` follows the current revision. Under -04 its `to_bytes()` writes the shim and an IPv4
+packet whose TOS, Identification, Flags, Fragment Offset, TTL and Protocol are the packet's fields,
+and `from_bytes()` reads them back, so every module built on `IPv8Packet` (NAT8, XLATE8, QoS,
+NetFlow8, capture, the simulator and others) produces -04 packets when run with `--draft 04`.
+Fragmentation then produces ordinary IPv4 fragments; the header in front of the payload is 32
+octets instead of 28.
+
+```python
+from ipv8lab import draft
+from ipv8lab.address import IPv8Address
+from ipv8lab.packet import IPv8Packet
+
+with draft.use("04"):
+    p = IPv8Packet(src=IPv8Address.parse("64500-10.0.0.1"),
+                   dst=IPv8Address.parse("64501-10.0.0.2"), payload=b"hi", protocol=17)
+    len(p.to_bytes())             # 34: 12 (shim) + 20 (IPv4 header) + 2
+```
+
 ```python
 from ipv8lab import shim
 

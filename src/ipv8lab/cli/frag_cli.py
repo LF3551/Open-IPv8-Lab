@@ -17,13 +17,12 @@ from ipv8lab.fragmentation import (
     FLAG_DF,
     FLAG_MF,
     FRAG_UNIT,
-    HEADER_SIZE,
     can_fragment,
     fragment,
     fragment_and_reassemble,
     needs_fragmentation,
 )
-from ipv8lab.packet import IPv8Packet
+from ipv8lab.packet import IPv8Packet, header_size
 
 app = typer.Typer(no_args_is_help=True)
 console = Console()
@@ -66,17 +65,17 @@ def cmd_fragment(
                 "offset_bytes": f.fragment_offset * FRAG_UNIT,
                 "payload_size": len(f.payload),
                 "mf": bool(f.flags & FLAG_MF),
-                "total_size": HEADER_SIZE + len(f.payload),
+                "total_size": header_size() + len(f.payload),
             })
         typer.echo(json.dumps({
-            "original_size": HEADER_SIZE + payload_size,
+            "original_size": header_size() + payload_size,
             "mtu": mtu,
             "fragments": frag_list,
             "count": len(frags),
         }, indent=2))
         return
 
-    console.print(f"[bold]Fragmentation[/bold]: {HEADER_SIZE + payload_size}B packet → MTU {mtu}")
+    console.print(f"[bold]Fragmentation[/bold]: {header_size() + payload_size}B packet → MTU {mtu}")
     table = Table(box=None)
     table.add_column("#", style="bold")
     table.add_column("Offset")
@@ -90,7 +89,7 @@ def cmd_fragment(
             str(i), str(f.fragment_offset),
             str(f.fragment_offset * FRAG_UNIT),
             f"{len(f.payload)}B",
-            f"{HEADER_SIZE + len(f.payload)}B",
+            f"{header_size() + len(f.payload)}B",
             "✓" if f.flags & FLAG_MF else "—",
         )
     console.print(table)
@@ -131,16 +130,16 @@ def cmd_reassemble(
 
     if as_json:
         typer.echo(json.dumps({
-            "original_size": HEADER_SIZE + payload_size,
+            "original_size": header_size() + payload_size,
             "mtu": mtu,
             "fragments": len(frags),
-            "reassembled_size": HEADER_SIZE + len(result.payload),
+            "reassembled_size": header_size() + len(result.payload),
             "payload_match": ok,
         }, indent=2))
         return
 
     status = "[green]✓ PASS[/green]" if ok else "[red]✗ FAIL[/red]"
-    console.print(f"[bold]Round-trip[/bold]: {HEADER_SIZE + payload_size}B → {len(frags)} frags @ MTU {mtu} → {HEADER_SIZE + len(result.payload)}B  {status}")
+    console.print(f"[bold]Round-trip[/bold]: {header_size() + payload_size}B → {len(frags)} frags @ MTU {mtu} → {header_size() + len(result.payload)}B  {status}")
 
 
 @app.command("info")
@@ -158,15 +157,15 @@ def cmd_info(
         flags=FLAG_DF if df else 0,
     )
 
-    total = HEADER_SIZE + payload_size
-    max_payload_per_frag = ((mtu - HEADER_SIZE) // FRAG_UNIT) * FRAG_UNIT
+    total = header_size() + payload_size
+    max_payload_per_frag = ((mtu - header_size()) // FRAG_UNIT) * FRAG_UNIT
     frag_count = 1
     if needs_fragmentation(pkt, mtu) and can_fragment(pkt):
         frag_count = (payload_size + max_payload_per_frag - 1) // max_payload_per_frag
 
     info = {
         "total_size": total,
-        "header_size": HEADER_SIZE,
+        "header_size": header_size(),
         "payload_size": payload_size,
         "mtu": mtu,
         "max_payload_per_fragment": max_payload_per_frag,
