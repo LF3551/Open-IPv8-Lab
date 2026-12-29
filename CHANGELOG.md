@@ -4,6 +4,16 @@ All notable changes to Open-IPv8-Lab are documented here.
 
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- draft-thain-ipv8-04 addressing in `ipv8lab.locator`: the canonical locator `<RN>-<LA>` (render and
+  parse, RN as a decimal integer or four dotted octets, asn-simplification on or off), prefixes
+  `<RN>-<LA>/N` with N limited to 0–32, the Route Number blocks of Table 1, the five route spaces of
+  Section 4.2 and the drop-on-receipt rule for the system space (224 and 255)
+- `IPv8Address.parse()` accepts the -04 locator; new `route_number`, `local_address`, `locator`,
+  `to_locator()`, `route_space` and `rn_block` on `IPv8Address`. Existing notations and `str()` are unchanged.
+
 ## [0.13.0] — 2026-05-17
 
 ### Added
