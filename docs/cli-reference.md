@@ -63,15 +63,19 @@ ipv8lab addr encode-asn 64496
 # Decode prefix back to ASN
 ipv8lab addr decode-prefix 0.0.251.240
 
-# Classify address type
-ipv8lab addr classify 64496.192.0.2.1
-
-# Validate address
-ipv8lab addr validate 64496.192.0.2.1
-
 # JSON output
 ipv8lab addr parse 64496.192.0.2.1 --json
+
+# draft-04 view: locator, Route Number, Local Address, route space and RN block
+ipv8lab addr parse 64496.192.0.2.1 --draft 04
+ipv8lab addr parse 222.0.0.1-10.1.1.1 --draft 04 --json
+
+# draft-04 with asn-simplification off: every RN in dotted form
+ipv8lab addr parse 64500-10.0.0.1 --draft 04 --no-asn-simplification
 ```
+
+`parse` accepts all notations: the -04 locator `<RN>-<LA>` and the -02 forms. `--draft` selects
+which view is shown; the default is still `02`.
 
 ## packet
 
@@ -86,7 +90,16 @@ ipv8lab packet parse packet.bin
 
 # Hex dump of a binary packet file
 ipv8lab packet dump packet.bin
+
+# draft-04: a 12-octet shim in front of an IPv4 packet
+ipv8lab packet build --src 1115169-10.1.1.10 --dst 0-203.0.113.7 --payload "hello" --draft 04 -o p04.bin
+ipv8lab packet build --src 64500-10.0.0.1 --dst 64501-10.0.0.2 --draft 04 --ttl 9 --protocol 6 --json
+ipv8lab packet parse p04.bin --draft 04
 ```
+
+With `--draft 04`, `packet parse` applies the receive rules of the draft: a shim with another
+Version or a Route Number in the system space (224, 255) is reported as dropped and the command
+exits with status 2; a malformed packet exits with status 1.
 
 ## route
 
