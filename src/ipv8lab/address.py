@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ipv8lab import locator as _locator
 from ipv8lab.errors import InvalidAddressError, InvalidASNError, InvalidOctetError
 
 MAX_ASN = 4_294_967_295  # 2^32 - 1
@@ -82,6 +83,39 @@ class IPv8Address:
     def asn_notation(self) -> str:
         """ASN dot notation: ASN.n.n.n.n"""
         return f"{self.asn}.{self.host_str}"
+
+    # --- draft-thain-ipv8-04 view ----------------------------------------------
+
+    @property
+    def route_number(self) -> int:
+        """The 32-bit Route Number (RN), the upper half of the address (-04 Section 2)."""
+        return self.asn
+
+    @property
+    def local_address(self) -> str:
+        """The Local Address (LA), the lower half, as a dotted IPv4 quad (-04 Section 2)."""
+        return self.host_str
+
+    @property
+    def locator(self) -> str:
+        """Canonical -04 locator ``<RN>-<LA>`` with asn-simplification enabled (Section 3)."""
+        return self.to_locator()
+
+    def to_locator(self, *, asn_simplification: bool = True) -> str:
+        """Render the -04 locator; with *asn_simplification* off the RN is always dotted (Section 3.5)."""
+        return _locator.render_locator(
+            self.route_number, self.to_int() & 0xFFFF_FFFF, asn_simplification=asn_simplification
+        )
+
+    @property
+    def route_space(self) -> _locator.RouteSpace:
+        """The -04 route space of this address's RN (Section 4.2)."""
+        return _locator.route_space(self.route_number)
+
+    @property
+    def rn_block(self) -> _locator.RNBlock:
+        """The -04 Table 1 block of this address's RN (Section 5.4)."""
+        return _locator.rn_block(self.route_number)
 
     # --- address class classification (Section 4) ----------------------------
 
@@ -180,9 +214,12 @@ class IPv8Address:
         """Parse an IPv8 address from a string.
 
         Supported formats:
+        - Locator (-04 canonical): ``<RN>-<LA>``, RN decimal or dotted
         - Full 8-octet: ``r.r.r.r.n.n.n.n``
         - ASN dot notation: ``ASN.n.n.n.n``
         """
+        if _locator.is_locator(text):
+            return cls.from_locator(text)
         parts = text.strip().split(".")
         if len(parts) == 8:
             return cls._parse_full(parts)
@@ -191,6 +228,12 @@ class IPv8Address:
         raise InvalidAddressError(
             f"Expected 5 parts (ASN notation) or 8 parts (full notation), got {len(parts)}: {text}"
         )
+
+    @classmethod
+    def from_locator(cls, text: str) -> "IPv8Address":
+        """Parse a -04 locator ``<RN>-<LA>``."""
+        rn, la = _locator.parse_locator(text)
+        return cls.from_int((rn << 32) | la)
 
     @classmethod
     def _parse_full(cls, parts: list[str]) -> "IPv8Address":

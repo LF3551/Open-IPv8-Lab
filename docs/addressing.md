@@ -62,3 +62,45 @@ ASN 64496 → 0x0000FBF0 → 0.0.251.240
 - ASN dot notation must consist of ASN + 4 octets
 - Internal zone addresses (127.x.x.x) MUST NOT appear on WAN interfaces
 - RINE addresses (100.x.x.x) MUST NOT be assigned to end devices
+
+## draft-thain-ipv8-04 locators
+
+Revision -04 renames the halves of the address and gives it a new canonical text form. The
+`ipv8lab.locator` module implements it; the rest of the toolkit still follows -02 for now (see the
+[roadmap](roadmap.md#next-draft-thain-ipv8-04)).
+
+- The upper 32 bits are the **Route Number (RN)**, the lower 32 bits the **Local Address (LA)**.
+- The canonical form is the **locator** `<RN>-<LA>` (Section 3). An RN whose leading octet is zero
+  is written as a decimal integer (`64500-192.0.2.1`); any other RN as four dotted octets
+  (`127.10.60.10-10.0.0.1`). With asn-simplification off, every RN is dotted (`0.0.251.244-192.0.2.1`).
+- `0-n.n.n.n` is the IPv4-Compatible Form, the plain IPv4 address `n.n.n.n`.
+- Prefixes are written `<RN>-<LA>/N` with N from 0 to 32. The RN is matched exactly and is not
+  subnettable, so longer prefixes are rejected.
+
+```python
+from ipv8lab.address import IPv8Address
+from ipv8lab.locator import parse_locator_prefix
+
+addr = IPv8Address.parse("64496-192.0.2.1")   # the -02 forms still parse too
+addr.locator                                  # '64496-192.0.2.1'
+addr.to_locator(asn_simplification=False)     # '0.0.251.240-192.0.2.1'
+addr.route_space                              # RouteSpace.PUBLIC
+parse_locator_prefix("64500-10.0.0.0/8").contains(64500, 0x0A000001)   # True
+```
+
+### Route spaces (Section 4.2) and Route Number blocks (Section 5.4)
+
+| Leading octet of the RN | Route space | Table 1 designation |
+|---|---|---|
+| 127 | private | Private internal |
+| 200 | public | RINE peering (moved from 100 in -02) |
+| 201 | route-connect | Route Connect |
+| 222 | scoped | Scoped Route Numbers |
+| 223 | public | Experimental |
+| 224 | system | Internal Route Number masking |
+| 255 | system | System use (255.255.255.255 is the broadcast RN) |
+| any other | public | RIR ASN pool (0), reserved pools or IANA-reserved |
+
+A packet whose source or destination RN is in the system space is dropped on receipt
+(`ipv8lab.locator.drop_on_receipt`).
+
