@@ -9,6 +9,8 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
+
 from ipv8lab.arp8_version import (
     TRANSITION_PROPERTIES,
     ARP8VersionCache,
@@ -20,6 +22,11 @@ from ipv8lab.arp8_version import (
 )
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("arp8")
 
 # Module-level state
 _cache = ARP8VersionCache()
