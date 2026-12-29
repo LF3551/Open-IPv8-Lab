@@ -97,6 +97,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- Zone Server configuration per draft-thain-zoneserver-00 Sections 3.3, 3.4, 10.2 and 12 in
+  `ipv8lab.zsconfig`: the grammar of the Section 12.1 example (parsed verbatim); legs declared by
+  `leg anycast|native|management` or, as in the example, by their description; the minimum
+  service set ACL8, XLATE8, DNS8; validation at commit rejecting two Primary RNs on a segment, an
+  RN bound to two forwarding targets, the anycast leg up without the minimum services and a VLAN
+  interface in the management table; commit to both pair members (queued for a member that is
+  down); run-time conflicts as alarms; self-protection permitting on the anycast leg only 8-over-4
+  for served RNs, published services and configured BGP and WireGuard sessions, management only on
+  the management port and management tunnels, on segments DHCP8, DNS8, authentication and NTP, and
+  denying and logging everything else.
 - The Zone Server's DNS8 server per draft-thain-zoneserver-00 Section 7 in `ipv8lab.zsdns8`: A8
   answers and no state for IPv8 clients, the answers of Section 5.4 (real address or handle) for
   IPv4-only clients; a client's own name answered with its own address; scoped RNs answered only
