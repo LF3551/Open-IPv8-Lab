@@ -97,6 +97,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- Route8 per draft-thain-support8-00 Part III in `ipv8lab.route8`: dispatch in the order of Section
+  4.2; native, Provider Edge (RD/RT `<RN>:65535`, type 2) and per-RN tables (automatic for 222 and
+  201, never for 127); one RN, one target; VRF names `ipv8-<RN>` and devices `ipv8-xxxx-xxxx`; RN
+  resolution through DNS as 8D routes at distance 230 for the DNS TTL, equal ZS targets as equal
+  cost, failure marking for 60 s with retries every 5 s, and a hold queue (3 packets, 3 s, 1024 RNs);
+  strict mode; wildcard RNs for 127/222/200 only, exact RN before patterns before the LA prefix;
+  routes never join different spaces; the asn-ibgp-path large community; the per-link source-RN
+  trust list; duplicate <RN>-<LA> across sites installing neither route; the route display of
+  Section 4.13; even/odd default gateways.
 - `address_key()`: a key for an address that does not depend on how it is written.
 - `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).

@@ -203,3 +203,30 @@ Number not seen on the segment raises ARP8-UNEXPECTED-RN, rate-limited.
 - **Availability.** An A8 address with no successful connection for five minutes is withdrawn
   from answers until successes resume.
 
+## Route8 under draft-04 (support8 Part III)
+
+`ipv8lab.route8` maps a Route Number to a target and forwards by IPv4 longest prefix inside it.
+The Route Number is matched exactly: `1115169-192.0.2.0/24`, `64500-192.0.2.0/24` and
+`0-192.0.2.0/24` are three different routes. A received shim is dispatched in this order:
+
+1. a source or destination RN in 224.x or 255.x is dropped;
+2. RN 0 is plain IPv4 through the main table;
+3. an RN bound here goes to its target (a Provider Edge VRF `ipv8-<RN>`, RD and RT `<RN>:65535`);
+4. the RN's routes: the exact RN, then the longest wildcard pattern, then the longest LA prefix;
+   scoped (222) and Route Connect (201) RNs have tables of their own;
+5. no route: the RN is resolved through DNS (ZS records, else anycast) and installed as an 8D route
+   at distance 230 for the DNS TTL;
+6. still no route: the default route of the RN's space (never the master's for 222 or 201, never
+   in strict mode); otherwise the packet is dropped.
+
+The route display follows Section 4.13:
+
+```
+C    1115169-10.10.8.0/24 connected, Gi1/1
+O8   1115169-10.10.9.0/24 [110/2] via 1115169-10.10.8.254
+B8   64500-192.0.2.0/24 [20/0] via 203.0.113.1 (8-over-4)
+S    0-0.0.0.0/0 [1/0] via 1115169-10.10.8.254 even
+                       via 1115169-10.10.8.253 odd
+8D   64501 [230/0] via 198.51.100.7 (8-over-4, from DNS)
+```
+
