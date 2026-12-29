@@ -97,6 +97,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- The Zone Server pair per draft-thain-zoneserver-00 Section 4 in `ipv8lab.zspair`: the gateways
+  and the DHCP8 Router option (active first; one Zone Server for a /31 or /32); both members
+  forwarding, TCP on the path chosen at establishment for life, UDP by the host's parity; failover
+  with the survivor answering ARP/ARP8 for the failed gateway and announcing it gratuitously; a
+  returning member forwarding only after synchronisation; partitions with both members taking both
+  parities and keeping every binding, conflicts reported on healing; the synchronisation channel
+  rules; replication before use unless the peer is unreachable, XLATE8 entries in batches lost
+  with a failed member; revocations acknowledged only when both hold them (Section 8.4); upgrades
+  one member at a time (Section 12.3).
 - XLATE8 per draft-thain-zoneserver-00 Section 5 in `ipv8lab.xlate8`: five modes over one state
   table (Table 4). 4-to-8 by handle (no binding: drop and event; the source RN from the client's
   subnet; replies as bare IPv4 from the handle; no port translated); 8-to-4 with NAT at an outside

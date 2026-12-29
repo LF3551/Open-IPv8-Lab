@@ -164,6 +164,7 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [x] Route8: dispatch, forwarding modes (native, Provider Edge, per-RN table), VRF names, RN resolution through DNS, wildcard RNs (`ipv8lab.route8`, support8 Part III)
 - [x] ACL8: three layers (manual, auto-ACL from JWT claims with program and service identity, default deny), `<RN>-<LA>` rules with wildcard masks, DNS policy normal / strict (`ipv8lab.acl8`, support8 Part IV)
 - [x] XLATE8 per zoneserver-00 Section 5: native, 4-to-8 by handle, 8-to-4, 8-to-8 NAPT and published services, 8-over-IPv4 acceptance, one state table shared by the pair (`ipv8lab.xlate8`)
+- [x] Zone Server pair per zoneserver-00 Section 4: gateways, active-active by parity, failover with gratuitous ARP/ARP8, return after synchronisation, partitions, replicate-before-use, revocation acknowledged by both, upgrades one member at a time (`ipv8lab.zspair`)
 - [ ] BGP8 as BGP-4 carrying IPv8 reachability; Cost Factor moved to BGP8x
 - [x] WHOIS8 marked deprecated in favour of RPKI and ASPA
 - [x] Features -04 removed or replaced (/16 minimum prefix, interop prefix and ASNs, interior link
