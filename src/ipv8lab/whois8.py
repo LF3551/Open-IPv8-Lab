@@ -22,6 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum, auto
 
+from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address, asn_to_prefix
 
 
@@ -97,6 +98,9 @@ class WHOIS8Resolver:
 
     _registry: dict[int, WHOIS8Record] = field(default_factory=dict)
 
+
+    def __post_init__(self) -> None:
+        deprecation.warn_if_04("whois8")
     def register(self, record: WHOIS8Record) -> None:
         """Register an ASN in the WHOIS8 registry."""
         reserved = _is_reserved_asn(record.asn)

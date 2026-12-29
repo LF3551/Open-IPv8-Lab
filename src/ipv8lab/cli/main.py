@@ -43,6 +43,7 @@ from ipv8lab.cli.whois8_proto_cli import app as whois8_proto_app
 from ipv8lab.cli.xlate8_cli import app as xlate8_app
 from ipv8lab.cli.xlate8_lb_cli import app as xlate8_lb_app
 from ipv8lab.cli.zone_cli import app as zone_app
+from ipv8lab import deprecation
 from ipv8lab.draft import Draft, default_for_process, set_current
 
 app = typer.Typer(
@@ -63,6 +64,7 @@ def main_options(
     """Open-IPv8-Lab — Experimental userspace IPv8 toolkit."""
     # Set on every invocation, so that one command's --draft never leaks into the next.
     set_current(draft if draft is not None else default_for_process())
+    deprecation.install_cli_warning_printer()
 
 app.add_typer(addr_app, name="addr", help="IPv8 address operations.")
 app.add_typer(addr_usage_app, name="usage", help="Address Usage Model table (Section 4.11).")

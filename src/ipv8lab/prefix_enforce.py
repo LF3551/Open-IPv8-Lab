@@ -16,8 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 
+from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address
-
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -110,6 +110,9 @@ class PrefixEnforcer:
 
     # -- filtering -----------------------------------------------------------
 
+
+    def __post_init__(self) -> None:
+        deprecation.warn_if_04("prefixenf")
     def filter_advertisement(
         self,
         ad: BGP8PrefixAd,

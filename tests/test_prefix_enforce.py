@@ -9,6 +9,8 @@ import json
 
 from typer.testing import CliRunner
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.prefix_enforce import (
     BGP8PrefixAd,
@@ -16,6 +18,8 @@ from ipv8lab.prefix_enforce import (
     PrefixEnforcer,
 )
 from ipv8lab.cli.prefix_enforce_cli import app
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 runner = CliRunner()
 

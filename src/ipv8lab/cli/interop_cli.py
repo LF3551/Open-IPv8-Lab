@@ -9,6 +9,7 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
 from ipv8lab.interop import (
     INTEROP_PREFIX,
     TwoXLATE8Bridge,
@@ -18,6 +19,11 @@ from ipv8lab.interop import (
 )
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("interop")
 
 # Module-level state
 _bridge: TwoXLATE8Bridge | None = None

@@ -58,11 +58,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   boundary; 255.r.r.r is the system space rather than multicast, and multicast group names come from
   the IANA IPv4 registry. -04 has no per-packet source RN check (it uses RPKI origin validation of
   advertisements) and no /16 minimum prefix rule, so those -02 checks do not apply under -04.
+- 8-over-4 in `ipv8lab.tunnel` under -04: an outer IPv4 header with Protocol 253 between two IPv4
+  endpoints, no frame header, no port and no encryption (encrypted paths are WireGuard tunnels,
+  support8 Section 4.8). The -02 8to4 frames are unchanged.
+- The fuzzer follows the current revision: under -04 it builds shim packets, mutates the IPv4
+  fields at their -04 offsets, and also mutates the shim Version, reserved bits, Cost Factor and
+  Route Numbers. 20,000 -04 cases: no parser crash, every rejection an `IPv8LabError`. Under -02
+  it produces the same cases as before for a given seed.
+- `ipv8lab.deprecation`: features -04 removed or replaced (WHOIS8, the /16 rule, the interop
+  prefix and ASNs, the interior link convention, the -02 CGNAT model, PVRST, compliance tiers, NIC
+  rate limits) keep working as -02 features; under -04 they raise `Draft04Warning`, and their CLI
+  groups print one notice to stderr, leaving JSON on stdout intact.
 - `address_key()`: a key for an address that does not depend on how it is written.
 - `pytest --draft 04` runs the whole test suite on -04.
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
 
 ### Fixed
+- Under -04, `IPv8Packet.from_bytes()` did not drop a packet with a system-space Route Number
+  (224 or 255), which -04 Section 4.2 requires; found by the -04 fuzzer.
 - NAT8 kept its mappings under `str(address)` and XLATE8 matched addresses as strings, so a mapping
   could not be found when the same address was written in another notation, as happens once `str()`
   prints the -04 locator. Both now compare addresses with `address_key()`.

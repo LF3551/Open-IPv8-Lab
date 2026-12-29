@@ -10,6 +10,7 @@ import time
 
 import typer
 
+from ipv8lab import deprecation
 from ipv8lab.whois8_proto import (
     RIR,
     QueryType,
@@ -21,6 +22,11 @@ from ipv8lab.whois8_proto import (
 )
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("whois8")
 
 _server: WHOIS8Server | None = None
 _client: WHOIS8Client | None = None

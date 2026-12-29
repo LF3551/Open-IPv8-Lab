@@ -53,6 +53,7 @@ import struct
 from dataclasses import dataclass, field
 
 from ipv8lab import draft as _draft
+from ipv8lab import locator as _locator
 from ipv8lab import shim as _shim
 from ipv8lab.address import IPv8Address
 from ipv8lab.checksum import crc32_checksum
@@ -178,6 +179,8 @@ class IPv8Packet:
         shim = _shim.Shim.unpack(data)
         if shim.version != IPV8_VERSION:
             raise _shim.PacketDropped(f"Shim Version {shim.version} is not the IPv8 value {IPV8_VERSION}")
+        if _locator.drop_on_receipt(shim.source_rn, shim.destination_rn):
+            raise _shim.PacketDropped("Source or Destination Route Number is in the system route space (224 or 255)")
         inner = data[_shim.SHIM_LEN:]
         header = _shim.parse_ipv4(inner, verify_checksum=False)
         if verify and _shim.internet_checksum(inner[: header.header_length]) != 0:

@@ -17,6 +17,8 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum, auto
 
+from ipv8lab import deprecation
+
 
 class TrafficClass(Enum):
     """Traffic classification for rate limiting."""
@@ -76,6 +78,7 @@ class RateLimiter:
     _clock: object = field(default=None)
 
     def __post_init__(self) -> None:
+        deprecation.warn_if_04("ratelimit")
         if self._clock is None:
             self._clock = time.monotonic
         for tc, (rps, rpm) in _DEFAULT_LIMITS.items():

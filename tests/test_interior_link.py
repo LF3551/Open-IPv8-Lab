@@ -22,6 +22,8 @@ from ipv8lab.interior_link import (
 )
 from ipv8lab.cli.interior_link_cli import app
 
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
+
 
 runner = CliRunner()
 

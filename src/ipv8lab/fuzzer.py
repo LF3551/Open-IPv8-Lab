@@ -12,6 +12,13 @@ Fuzzing strategies:
 - Semantic: invalid versions, bad checksums, reserved addresses
 - Replay: capture-based mutation of known-good packets
 
+The packets follow the current draft revision: the -02 28-octet header, or under
+-04 (``ipv8lab --draft 04``) the 12-octet shim and an IPv4 header.  Under -04 the
+IPv4 fields sit 12 octets further in, the addresses are the two Route Numbers in
+the shim and the two Local Addresses in the IPv4 header, and the semantic
+mutations also target the shim (its Version, reserved bits, Cost Factor and
+system-space Route Numbers).
+
 Usage::
 
     from ipv8lab.fuzzer import Fuzzer, FuzzStrategy, FuzzTarget
@@ -30,6 +37,7 @@ import zlib
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
 
+from ipv8lab import draft as _draft
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -40,6 +48,23 @@ HEADER_SIZE = 28
 DEFAULT_VERSION_IHL = 0x87  # version=8, ihl=7
 MAX_PACKET_SIZE = 65535
 FRAG_UNIT = 8
+HEADER_SIZE_04 = 32  # 12-octet shim + 20-octet IPv4 header
+
+
+def _ip() -> int:
+    """Where the IPv4-style fields (version/IHL ... checksum) start: 0 under -02, 12 under -04."""
+    return 12 if _draft.is_04() else 0
+
+
+def _hdr() -> int:
+    return HEADER_SIZE_04 if _draft.is_04() else HEADER_SIZE
+
+
+def _address_offset(index: int) -> int:
+    """Offset of address field *index* (src ASN/RN, src host/LA, dst ASN/RN, dst host/LA)."""
+    if _draft.is_04():
+        return (4, 24, 8, 28)[index]
+    return 12 + index * 4
 
 
 # ---------------------------------------------------------------------------
@@ -217,7 +242,18 @@ def build_valid_packet(
     tos: int = 0,
     identification: int = 0,
 ) -> bytes:
-    """Build a valid IPv8 packet with correct checksum."""
+    """Build a valid IPv8 packet with correct checksum (by the current revision)."""
+    if _draft.is_04():
+        from ipv8lab.address import IPv8Address
+        from ipv8lab.packet import IPv8Packet
+
+        def addr(asn: int) -> IPv8Address:
+            return IPv8Address.from_int(((asn & 0xFFFFFFFF) << 32) | ((asn & 0xFFFF) << 16 | 0x0001))
+
+        return IPv8Packet(
+            src=addr(src_asn), dst=addr(dst_asn), payload=payload, ttl=ttl, protocol=protocol,
+            tos=tos, identification=identification,
+        ).to_bytes()
     total_length = HEADER_SIZE + len(payload)
 
     header = struct.pack(
@@ -273,8 +309,9 @@ def mutate_byte_random(data: bytes, rng: random.Random) -> tuple[bytes, str]:
 
 def mutate_boundary(data: bytes, rng: random.Random) -> tuple[bytes, str]:
     """Set fields to boundary values (0, max, off-by-one)."""
-    if len(data) < HEADER_SIZE:
+    if len(data) < _hdr():
         return data, "too_short"
+    o = _ip()
     buf = bytearray(data)
     boundaries_8 = [0, 1, 127, 128, 254, 255]
     boundaries_16 = [0, 1, 27, 28, 29, 255, 256, 65534, 65535]
@@ -285,38 +322,38 @@ def mutate_boundary(data: bytes, rng: random.Random) -> tuple[bytes, str]:
 
     if field_choice == MutationField.VERSION_IHL:
         val = rng.choice(boundaries_8)
-        buf[0] = val
+        buf[o] = val
         desc = f"version_ihl={val:#04x}"
     elif field_choice == MutationField.TOS:
         val = rng.choice(boundaries_8)
-        buf[1] = val
+        buf[o + 1] = val
         desc = f"tos={val}"
     elif field_choice == MutationField.TOTAL_LENGTH:
         val = rng.choice(boundaries_16)
-        struct.pack_into("!H", buf, 2, val)
+        struct.pack_into("!H", buf, o + 2, val)
         desc = f"total_length={val}"
     elif field_choice == MutationField.IDENTIFICATION:
         val = rng.choice(boundaries_16)
-        struct.pack_into("!H", buf, 4, val)
+        struct.pack_into("!H", buf, o + 4, val)
         desc = f"identification={val}"
     elif field_choice == MutationField.FLAGS_FRAG:
         val = rng.choice(boundaries_16)
-        struct.pack_into("!H", buf, 6, val)
+        struct.pack_into("!H", buf, o + 6, val)
         desc = f"flags_frag={val:#06x}"
     elif field_choice == MutationField.TTL:
         val = rng.choice(boundaries_8)
-        buf[8] = val
+        buf[o + 8] = val
         desc = f"ttl={val}"
     elif field_choice == MutationField.PROTOCOL:
         val = rng.choice(boundaries_8)
-        buf[9] = val
+        buf[o + 9] = val
         desc = f"protocol={val}"
     elif field_choice == MutationField.CHECKSUM:
         val = rng.choice(boundaries_16)
-        struct.pack_into("!H", buf, 10, val)
+        struct.pack_into("!H", buf, o + 10, val)
         desc = f"checksum={val:#06x}"
     elif field_choice >= MutationField.SRC_ASN:
-        offset = 12 + (field_choice - MutationField.SRC_ASN) * 4
+        offset = _address_offset(field_choice - MutationField.SRC_ASN)
         val = rng.choice(boundaries_32)
         struct.pack_into("!I", buf, offset, val)
         desc = f"addr_field[{field_choice - 8}]={val:#010x}"
@@ -341,64 +378,80 @@ def mutate_extend(data: bytes, rng: random.Random) -> tuple[bytes, str]:
 
 def mutate_checksum(data: bytes, rng: random.Random) -> tuple[bytes, str]:
     """Corrupt the checksum field specifically."""
-    if len(data) < HEADER_SIZE:
+    if len(data) < _hdr():
         return data, "too_short"
+    o = _ip()
     buf = bytearray(data)
     # Read current checksum and mutate it
-    current = struct.unpack_from("!H", buf, 10)[0]
+    current = struct.unpack_from("!H", buf, o + 10)[0]
     new_val = (current + rng.randint(1, 65534)) & 0xFFFF
-    struct.pack_into("!H", buf, 10, new_val)
+    struct.pack_into("!H", buf, o + 10, new_val)
     return bytes(buf), f"checksum:{current:#06x}->{new_val:#06x}"
 
 
 def mutate_field(data: bytes, rng: random.Random) -> tuple[bytes, str]:
     """Mutate a specific header field with a semantically interesting value."""
-    if len(data) < HEADER_SIZE:
+    if len(data) < _hdr():
         return data, "too_short"
+    is_04 = _draft.is_04()
+    o = _ip()
     buf = bytearray(data)
 
-    choice = rng.randint(0, 5)
+    choice = rng.randint(0, 6 if is_04 else 5)
     desc = ""
 
     if choice == 0:
-        # Bad version
+        # Bad version (-04: the shim Version, which comes first)
         ver = rng.choice([0, 1, 4, 6, 7, 9, 15])
         buf[0] = (ver << 4) | (buf[0] & 0x0F)
         desc = f"version={ver}"
     elif choice == 1:
         # Bad IHL
         ihl = rng.choice([0, 1, 5, 6, 8, 15])
-        buf[0] = (buf[0] & 0xF0) | ihl
+        buf[o] = (buf[o] & 0xF0) | ihl
         desc = f"ihl={ihl}"
     elif choice == 2:
-        # total_length < HEADER_SIZE
-        val = rng.randint(0, HEADER_SIZE - 1)
-        struct.pack_into("!H", buf, 2, val)
-        desc = f"total_length={val}(<28)"
+        # total_length below the header that it covers (28 under -02, the 20-octet IPv4 header under -04)
+        covered = 20 if is_04 else HEADER_SIZE
+        val = rng.randint(0, covered - 1)
+        struct.pack_into("!H", buf, o + 2, val)
+        desc = f"total_length={val}(<{covered})"
     elif choice == 3:
         # total_length > actual data
         val = len(data) + rng.randint(1, 1000)
-        struct.pack_into("!H", buf, 2, min(val, 65535))
+        struct.pack_into("!H", buf, o + 2, min(val, 65535))
         desc = f"total_length={min(val, 65535)}(>actual:{len(data)})"
     elif choice == 4:
         # Reserved flag set + DF + MF simultaneously
         flags = 0b111
         frag_off = rng.randint(0, 8191)
         val = (flags << 13) | frag_off
-        struct.pack_into("!H", buf, 6, val)
+        struct.pack_into("!H", buf, o + 6, val)
         desc = f"flags=0b111,frag_off={frag_off}"
-    elif choice == 5:
+    elif choice == 5 and not is_04:
         # Reserved addresses (127.x for internal zone)
         struct.pack_into("!I", buf, 12, 0x7F000001)  # 127.0.0.1
         desc = "src_asn=127.0.0.1(internal)"
+    elif choice == 5:
+        # -04: a system-space Route Number, which must be dropped on receipt
+        rn = rng.choice([0xE0000001, 0xFF000001, 0xFFFFFFFF])
+        struct.pack_into("!I", buf, rng.choice([4, 8]), rn)
+        desc = f"rn={rn:#010x}(system)"
+    elif choice == 6:
+        # -04: reserved bits and Cost Factor, which must be ignored on receipt
+        word = struct.unpack_from("!I", buf, 0)[0]
+        word = (word & 0xF0000000) | (rng.randint(1, 0xF) << 24) | rng.randint(1, 0xFFFFFF)
+        struct.pack_into("!I", buf, 0, word)
+        desc = "rsvd/cost_factor!=0"
 
     return bytes(buf), f"field_mutate:{desc}"
 
 
 def mutate_fragment(data: bytes, rng: random.Random) -> tuple[bytes, str]:
     """Generate a malformed fragment."""
-    if len(data) < HEADER_SIZE:
+    if len(data) < _hdr():
         return data, "too_short"
+    o = _ip()
     buf = bytearray(data)
 
     choice = rng.randint(0, 3)
@@ -408,27 +461,27 @@ def mutate_fragment(data: bytes, rng: random.Random) -> tuple[bytes, str]:
         # Overlapping fragment: MF=1 with offset 0 and small payload
         flags = 0b001  # MF=1
         frag_off = 0
-        struct.pack_into("!H", buf, 6, (flags << 13) | frag_off)
+        struct.pack_into("!H", buf, o + 6, (flags << 13) | frag_off)
         desc = "mf=1,off=0(overlap_start)"
     elif choice == 1:
         # Fragment with huge offset (beyond 65535 reassembly)
         flags = 0b001  # MF=1
         frag_off = 8191  # max offset
-        struct.pack_into("!H", buf, 6, (flags << 13) | frag_off)
+        struct.pack_into("!H", buf, o + 6, (flags << 13) | frag_off)
         desc = f"mf=1,off={frag_off}(max)"
     elif choice == 2:
         # Last fragment with non-zero offset and payload that exceeds 65535
         flags = 0b000  # MF=0 (last)
         frag_off = 8000
-        struct.pack_into("!H", buf, 6, (flags << 13) | frag_off)
+        struct.pack_into("!H", buf, o + 6, (flags << 13) | frag_off)
         # Set total_length to include large payload suggestion
-        struct.pack_into("!H", buf, 2, HEADER_SIZE + 200)
+        struct.pack_into("!H", buf, o + 2, (20 if o else HEADER_SIZE) + 200)
         desc = f"mf=0,off={frag_off}(overflow)"
     elif choice == 3:
         # DF=1 with non-zero fragment offset (contradiction)
         flags = 0b010  # DF=1
         frag_off = rng.randint(1, 100)
-        struct.pack_into("!H", buf, 6, (flags << 13) | frag_off)
+        struct.pack_into("!H", buf, o + 6, (flags << 13) | frag_off)
         desc = f"df=1,off={frag_off}(contradiction)"
 
     return bytes(buf), f"fragment:{desc}"

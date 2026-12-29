@@ -9,6 +9,7 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address
 from ipv8lab.prefix_enforce import (
     MIN_PREFIX_LENGTH,
@@ -17,6 +18,11 @@ from ipv8lab.prefix_enforce import (
 )
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("prefixenf")
 
 _enforcer: PrefixEnforcer | None = None
 

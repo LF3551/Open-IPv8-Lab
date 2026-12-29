@@ -9,10 +9,16 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address
 from ipv8lab.cgnat import CGNATEngine, CGNATViolation
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("cgnat")
 
 _engine: CGNATEngine | None = None
 

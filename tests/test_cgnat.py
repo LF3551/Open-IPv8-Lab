@@ -9,10 +9,14 @@ import json
 
 from typer.testing import CliRunner
 
+import pytest
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.cgnat import CGNATEngine, CGNATViolation
 
 from ipv8lab.cli.cgnat_cli import app
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 runner = CliRunner()
 
