@@ -97,6 +97,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- BGP8x per draft-thain-routing-protocols-00 Part II in `ipv8lab.bgp8x` (logic only: Section 7.2
+  assigns no code points yet): CFv1 with its seven components; accumulation with routes without CF
+  starting neutral and IPv4 hops adding nothing and never subtracting; the IGP CF export with
+  cf-range as the band suppressing IBGP8 updates; the top four paths per destination ASN, a path
+  changed only past +2,000 / -5,000; normalised proportional load shares; CF-ANOMALY events for
+  implausible RTT, sudden drops and manipulation; Sun Tzu with off / warn (default) / enforce per
+  speaker and per neighbour, the four trust states from a sliding window of variance ratios,
+  forced states, BLOCKED persisting until cleared, CF-TRUST-CHANGE events in warn and enforce,
+  and the `show bgp8x` outputs. The formulas are followed where the draft's examples disagree
+  with them (listed in the tests).
 - BGP8 per draft-thain-routing-protocols-00 Part I in `ipv8lab.bgp8`: the three forms of carriage
   (VPNv4 with RD and route target `<RN>:65535` and a label; native NLRI8 with AFI 8888, the RN whole
   and a 4-octet next hop in MP_REACH_NLRI; IPv4 NLRI with the asn-ibgp-path large community, public
