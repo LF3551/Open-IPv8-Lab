@@ -97,6 +97,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- Zone Server tunnels per draft-thain-zoneserver-00 Section 11 in `ipv8lab.zstunnel`: a WireGuard
+  key pair generated at first boot with a pure-Python RFC 7748 X25519, checked against the RFC's
+  vectors and the `cryptography` package (not constant-time); site-to-site tunnels with `encrypt`
+  passing traffic only after both ends accept each other's key, the accepted fingerprint recorded
+  in the `ip remote zoneserver` line, a rebuilt Zone Server re-pairing without a prompt, a different
+  key refused with an alarm; iBGP for the same Route Number, eBGP over VPNv4 for different ones;
+  pseudowires inside the tunnel and down without it; client keys accepted only with a valid OAuth8
+  token, recorded against sub and device, removed on revocation, arriving in the token's Route
+  Number; management tunnels dialled out, in the management table, never Layer 2.
 - Zone Server configuration per draft-thain-zoneserver-00 Sections 3.3, 3.4, 10.2 and 12 in
   `ipv8lab.zsconfig`: the grammar of the Section 12.1 example (parsed verbatim); legs declared by
   `leg anycast|native|management` or, as in the example, by their description; the minimum
