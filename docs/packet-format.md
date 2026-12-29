@@ -67,3 +67,53 @@ ICMPv8 extends ICMP for 64-bit addresses. Message types:
 | 12 | Parameter Problem |
 
 ICMPv8 uses one's complement checksum (RFC 1071). Header: `!BBHHH` (8 bytes).
+
+## draft-thain-ipv8-04: the shim
+
+Revision -04 withdraws the 28-octet header described above. An IPv8 packet is now a **12-octet
+shim followed by a complete, unchanged IPv4 packet** (Section 7.1). `ipv8lab.shim` implements it;
+the rest of the toolkit still uses the -02 header for now.
+
+```
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|Version|  Rsvd |                Cost Factor (CF)               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                     Source Route Number                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                  Destination Route Number                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                      IPv4 packet [RFC791]                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+```
+
+| Field | Size | Rule |
+|---|---|---|
+| Version | 4 bits | 8 until IANA assigns a value; a shim with any other Version is dropped |
+| Rsvd | 4 bits | sent as zero, ignored on receipt |
+| Cost Factor | 24 bits | sent as zero, ignored on receipt, until a later document specifies it |
+| Source / Destination Route Number | 32 bits each | the upper halves of the two addresses |
+
+- The Local Addresses are the source and destination of the IPv4 header. Prepending or stripping
+  the shim never changes the IPv4 header or its checksum; a forwarder decrements the inner TTL and
+  updates the checksum exactly as IPv4 does.
+- A packet whose source or destination Route Number is in 224.r.r.r or 255.r.r.r is dropped.
+- **Native frames** use EtherType `0x88B5` until one is assigned. **8-over-4** puts the IPv8 packet
+  inside an outer IPv4 header with Protocol 253.
+- **Wire rule:** an IPv8 speaker always sends the shim, also with Destination Route Number 0 (plain
+  IPv4 toward the Internet). Bare IPv4 goes only to a neighbour that proved itself IPv4-only.
+- **MTU:** the shim adds 12 octets, 8-over-4 adds 32. IPv8 interfaces default to 9000; on a 1500
+  link the inner packet is at most 1488.
+
+```python
+from ipv8lab import shim
+
+packet = shim.build_from_locators("1115169-10.1.1.10", "0-203.0.113.7", b"hello")
+len(packet)                       # 37: 12 (shim) + 20 (IPv4 header) + 5
+received = shim.receive(packet)
+received.source                   # (1115169, 167837962)
+received.is_ipv4_compatible       # True: Destination RN 0
+outer = shim.wrap_8over4(packet, 0xC6336401, 0xC6336402)   # 8-over-4, Protocol 253
+```
+
