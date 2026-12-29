@@ -15,6 +15,9 @@ Experimental userspace toolkit implementing [draft-thain-ipv8-02](https://www.ie
 !!! note "Educational project"
     Not an official IPv8 implementation, not production networking software.
 
+!!! warning "Spec revision"
+    This release follows draft-thain-ipv8-02. The current revision is [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026), which the maintainer of this project has co-authored since -03. Revisions -03 and -04 change the wire format (a 12-octet shim in front of an unchanged IPv4 packet replaces the 28-octet header), the canonical address notation (`<RN>-<LA>`) and the reserved blocks (RINE moves to `200.r.r.r`, `222` becomes scoped Route Numbers), and they deprecate WHOIS8. Output from this toolkit therefore matches -02, not the current draft. Moving the core to -04 is on the [roadmap](roadmap.md#next-draft-thain-ipv8-04).
+
 Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF3551)).
 
 ---
