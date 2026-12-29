@@ -215,16 +215,10 @@ class TestDeprecation:
         ],
     )
     def test_cli_notice_goes_to_stderr(self, args, match):
+        from typer.main import get_command
+
         group = args[0]
-        sub = runner.invoke(app, [group, "--help"])
-        assert sub.exit_code == 0
-        commands = [
-            line.split()[1]
-            for line in sub.stdout.splitlines()
-            if line.startswith("│ ")
-            and len(line.split()) > 1
-            and not line.split()[1].startswith("-")
-        ]
+        commands = sorted(get_command(app).commands[group].commands)  # type: ignore[attr-defined]
         assert commands
         result = runner.invoke(app, ["--draft", "04", group, commands[0], "--help"])
         assert result.exit_code == 0
