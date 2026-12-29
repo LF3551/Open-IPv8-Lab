@@ -97,6 +97,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- OAuth8 per draft-thain-zoneserver-00 Sections 8.1 and 8.2 in `ipv8lab.oauth8`: JWTs signed with
+  EdDSA (Ed25519, RFC 8037) only; unsigned and symmetric (HS*) tokens refused; the registered claims
+  iss, sub, aud, exp, iat and jti; revocation; `ipv8:device` against the requesting device; the
+  types of the IPv8 claims of Table 6; a token naming a Route Number not served on the interface
+  refused, not partially applied. `ipv8lab.ed25519` is a pure-Python RFC 8032 Ed25519 checked
+  against the RFC's test vectors and the `cryptography` package (new in `[dev]`); it is not
+  constant-time. The -02 `zoneserver.OAuth8Cache` (HS256) is unchanged.
+- Admission per zoneserver-00 Sections 6, 8.3, 8.4 and 9 in `ipv8lab.zsadmit`: 60-second /32
+  holding leases in the holding Route Number 127.255.r.r with only the walled garden reachable;
+  admission to the first RN of `ipv8:rn`, the token's mode before the interface's, the VLAN moved
+  before the renewal; DHCP8 options 222, 223, acl8-zone, Router (active first), DNS and NTP (the
+  pair); DHCPINFORM; strict /32 leases with RFC 3442 routes to the gateways only; leases bounded by
+  their tokens; RFC 5227 probes and declines; registration as the client was seen; MAC
+  Authentication Bypass for tokenless devices; revocation removing the binding at once and
+  acknowledged only when both pair members hold it; the behaviour of each interface mode.
 - The Zone Server pair per draft-thain-zoneserver-00 Section 4 in `ipv8lab.zspair`: the gateways
   and the DHCP8 Router option (active first; one Zone Server for a /31 or /32); both members
   forwarding, TCP on the path chosen at establishment for life, UDP by the host's parity; failover

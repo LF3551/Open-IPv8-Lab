@@ -57,6 +57,7 @@ dev = [
   "mypy>=1.10.0",
   "scapy>=2.6",  # independent check of IPv4, ICMP and ARP encodings in the tests
   "dnspython>=2.6",  # independent check of DNS8 record encodings in the tests
+  "cryptography>=42",  # independent check of the pure-Python Ed25519 in the tests
 ]
 
 [project.scripts]
