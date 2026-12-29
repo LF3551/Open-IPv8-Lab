@@ -19,23 +19,24 @@ from ipv8lab.cli.docker_cli import app as docker_app
 from ipv8lab.cli.frag_cli import app as frag_app
 from ipv8lab.cli.fuzzer_cli import app as fuzzer_app
 from ipv8lab.cli.ilink_protection_cli import app as ilink_prot_app
-from ipv8lab.cli.interop_cli import app as interop_app
 from ipv8lab.cli.interior_link_cli import app as ilink_app
-from ipv8lab.cli.packet_cli import app as packet_app
-from ipv8lab.cli.pcap_cli import app as pcap_app
-from ipv8lab.cli.prefix_enforce_cli import app as prefix_enforce_app
-from ipv8lab.cli.route_cli import app as route_app
-from ipv8lab.cli.rine_protection_cli import app as rine_prot_app
-from ipv8lab.cli.socket_api_cli import app as socket_api_app
-from ipv8lab.cli.traceroute_cli import app as traceroute_app
-from ipv8lab.cli.tui_cli import app as tui_app
-from ipv8lab.cli.udp_cli import app as udp_app
+from ipv8lab.cli.interop_cli import app as interop_app
 from ipv8lab.cli.mtls_cli import app as mtls_app
 from ipv8lab.cli.multizone_cli import app as multizone_app
 from ipv8lab.cli.nat8_cli import app as nat8_app
 from ipv8lab.cli.netflow8_cli import app as netflow8_app
 from ipv8lab.cli.netlog8_proto_cli import app as netlog8_proto_app
+from ipv8lab.cli.packet_cli import app as packet_app
+from ipv8lab.cli.pcap_cli import app as pcap_app
+from ipv8lab.cli.prefix_enforce_cli import app as prefix_enforce_app
 from ipv8lab.cli.qos_cli import app as qos_app
+from ipv8lab.cli.rine_protection_cli import app as rine_prot_app
+from ipv8lab.cli.route_cli import app as route_app
+from ipv8lab.cli.route_space_cli import app as route_space_app
+from ipv8lab.cli.socket_api_cli import app as socket_api_app
+from ipv8lab.cli.traceroute_cli import app as traceroute_app
+from ipv8lab.cli.tui_cli import app as tui_app
+from ipv8lab.cli.udp_cli import app as udp_app
 from ipv8lab.cli.whois8_proto_cli import app as whois8_proto_app
 from ipv8lab.cli.xlate8_cli import app as xlate8_app
 from ipv8lab.cli.xlate8_lb_cli import app as xlate8_lb_app
@@ -79,6 +80,7 @@ app.add_typer(socket_api_app, name="socket", help="Socket API Compatibility mock
 app.add_typer(cgnat_app, name="cgnat", help="CGNAT Behaviour simulation per Section 15.")
 app.add_typer(cloud_vpc_app, name="vpc", help="Cloud Provider VPC simulation per Section 17.")
 app.add_typer(rine_prot_app, name="rineprot", help="RINE Prefix Protection per Section 19.3.")
+app.add_typer(route_space_app, name="spaceprot", help="draft-04 Route Space Protection (Section 10.3).")
 app.add_typer(prefix_enforce_app, name="prefixenf", help="/16 Minimum Prefix Enforcement at eBGP8 boundaries per Section 19.7.")
 app.add_typer(whois8_proto_app, name="whois8", help="Standalone WHOIS8 protocol (draft-thain-whois8-00).")
 app.add_typer(netlog8_proto_app, name="netlog8proto", help="Standalone NetLog8 protocol (draft-thain-netlog8-00).")
