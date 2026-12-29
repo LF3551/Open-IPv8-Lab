@@ -166,6 +166,7 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [x] XLATE8 per zoneserver-00 Section 5: native, 4-to-8 by handle, 8-to-4, 8-to-8 NAPT and published services, 8-over-IPv4 acceptance, one state table shared by the pair (`ipv8lab.xlate8`)
 - [x] Zone Server pair per zoneserver-00 Section 4: gateways, active-active by parity, failover with gratuitous ARP/ARP8, return after synchronisation, partitions, replicate-before-use, revocation acknowledged by both, upgrades one member at a time (`ipv8lab.zspair`)
 - [x] Admission per zoneserver-00 Sections 6, 8, 9: OAuth8 tokens signed with EdDSA only (`ipv8lab.oauth8`, pure-Python Ed25519 in `ipv8lab.ed25519`), the holding Route Number, DHCP8 options 222/223/acl8-zone, strict /32 leases, leases bounded by tokens, MAC Authentication Bypass, revocation (`ipv8lab.zsadmit`)
+- [x] The Zone Server's DNS8 server per zoneserver-00 Section 7: answers by client type, own-name lookups, scoped RNs only with agreed sessions, the strict-mode authorisation set, publication, handle pool alarm (`ipv8lab.zsdns8`)
 - [ ] BGP8 as BGP-4 carrying IPv8 reachability; Cost Factor moved to BGP8x
 - [x] WHOIS8 marked deprecated in favour of RPKI and ASPA
 - [x] Features -04 removed or replaced (/16 minimum prefix, interop prefix and ASNs, interior link

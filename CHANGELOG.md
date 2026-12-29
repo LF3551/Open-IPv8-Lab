@@ -97,6 +97,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   after the last use; no answer for an unagreed scoped RN; self lookups), and availability
   (withdrawn after five minutes without a success, restored on success; default A8 TTL 30 minutes).
 - scapy and dnspython in the `dev` extra, so the independent checks run in CI instead of being skipped.
+- The Zone Server's DNS8 server per draft-thain-zoneserver-00 Section 7 in `ipv8lab.zsdns8`: A8
+  answers and no state for IPv8 clients, the answers of Section 5.4 (real address or handle) for
+  IPv4-only clients; a client's own name answered with its own address; scoped RNs answered only
+  with an agreed session and no handle minted otherwise; withdrawn addresses left out; the
+  strict-mode authorisation set of (client, destination), valid for the longest TTL answered and
+  then while an XLATE8 or connection-tracking entry of that client uses it; publication of the ZS
+  records (anycast at 10, Zone Servers at 20), the anycast A record and the hosts' A8 records, with a
+  warning for an unsigned zone; handle pool use per interface with an alarm above 90% (Section 13).
 - OAuth8 per draft-thain-zoneserver-00 Sections 8.1 and 8.2 in `ipv8lab.oauth8`: JWTs signed with
   EdDSA (Ed25519, RFC 8037) only; unsigned and symmetric (HS*) tokens refused; the registered claims
   iss, sub, aud, exp, iat and jti; revocation; `ipv8:device` against the requesting device; the
