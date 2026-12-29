@@ -184,6 +184,28 @@ $ ipv8lab pcap export trace.iv8cap trace.pcap
 
 Load `ipv8_dissector.lua` in Wireshark: **Help → About → Folders → Personal Lua Plugins**.
 
+### draft-04 captures
+
+Under draft-04 an IPv8 packet is a 12-octet shim in front of an IPv4 packet, carried in an
+Ethernet frame with EtherType `0x88B5`, or over IPv4 with Protocol 253 (8-over-4).
+
+```bash
+$ ipv8lab pcap demo --draft 04 -o demo04.pcap
+$ ipv8lab pcap dissector --draft 04 -o ipv8_dissector_04.lua
+$ tshark -X lua_script:ipv8_dissector_04.lua -r demo04.pcap
+    1   0.000000     10.0.1.1 → 10.0.1.100   IPv8 69 64496-10.0.1.1 -> 64497-10.0.1.100
+    2   0.500000   10.0.1.100 → 10.0.1.1     IPv8 69 64497-10.0.1.100 -> 64496-10.0.1.1
+    3   1.000000     10.0.0.1 → 10.0.0.2     IPv8 62 127.10.60.10-10.0.0.1 -> 127.10.60.10-10.0.0.2
+    4   1.500000     10.1.1.1 → 10.1.1.2     IPv8 67 222.0.0.1-10.1.1.1 -> 222.0.0.1-10.1.1.2
+    5   2.000000    10.1.1.10 → 203.0.113.7  IPv8 76 1115169-10.1.1.10 -> 0-203.0.113.7
+    6   2.500000     10.0.1.1 → 10.0.1.42    IPv8 91 64496-10.0.1.1 -> 64499-10.0.1.42
+```
+
+The dissector decodes the shim (Version, Cost Factor, Route Numbers, locators, destination route
+space), hands the inner packet to Wireshark's IPv4 dissector, and flags packets the draft says
+must be dropped: a Version other than 8, or a Route Number in the system space (224, 255). The
+ready-made `ipv8_dissector_04.lua` is also in the repository root.
+
 ---
 
 ## 6. BGP8 Path Selection

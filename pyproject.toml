@@ -76,3 +76,6 @@ line-length = 100
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = [
+  "wireshark: decodes captures with a real tshark (skipped when tshark is not installed)",
+]

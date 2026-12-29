@@ -12,14 +12,16 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from ipv8lab import pcap04, shim
 from ipv8lab.address import IPv8Address
+from ipv8lab.draft import DEFAULT_DRAFT, DRAFT_HELP, Draft
+from ipv8lab.errors import IPv8LabError
 from ipv8lab.packet import IPv8Packet
 from ipv8lab.pcap_export import (
     PcapReader,
     PcapWriter,
     generate_lua_dissector,
     iv8cap_to_pcap,
-    save_lua_dissector,
 )
 
 app = typer.Typer(no_args_is_help=True)
@@ -67,6 +69,15 @@ def inspect_pcap(
     if not p.exists():
         console.print(f"[red]Error:[/red] File not found: {path}")
         raise typer.Exit(1)
+
+    try:
+        link_type, raw_records = pcap04.read_capture(p)
+    except IPv8LabError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(1)
+    if link_type == pcap04.LINKTYPE_ETHERNET:
+        _inspect_04(path, raw_records, as_json=as_json)
+        return
 
     try:
         reader = PcapReader.from_file(p)
@@ -125,14 +136,20 @@ def write_pcap(
     payload: str = typer.Option("hello", "--payload", help="Packet payload."),
     count: int = typer.Option(1, "--count", "-n", help="Number of packets."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
+    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
+    over4: bool = typer.Option(False, "--over4", help="draft-04 only: write 8-over-4 frames (IPv4 Protocol 253)."),
 ) -> None:
     """Write IPv8 packets directly to a .pcap file."""
     try:
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, IPv8LabError) as exc:
         console.print(f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
+
+    if draft is Draft.D04:
+        _write_04(output_path, src_addr, dst_addr, payload.encode(), count=count, over4=over4, as_json=as_json)
+        return
 
     writer = PcapWriter()
     for i in range(count):
@@ -157,16 +174,83 @@ def write_pcap(
     console.print(f"[green]✓[/green] Wrote {stats.packets} packets to {output_path} ({stats.file_size} bytes)")
 
 
+def _inspect_04(path: str, raw_records: list[bytes], *, as_json: bool) -> None:
+    decoded = [pcap04.decode_frame(r) for r in raw_records]
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "file": path,
+                    "draft": "04",
+                    "link_type": pcap04.LINKTYPE_ETHERNET,
+                    "packets": [
+                        {"index": i, "encapsulation": d.encapsulation, "source": d.source,
+                         "destination": d.destination, "status": d.status}
+                        for i, d in enumerate(decoded, 1)
+                    ],
+                },
+                indent=2,
+            )
+        )
+        return
+    console.print(f"[bold]PCAP:[/bold] {path} (Ethernet, draft-04)")
+    table = Table()
+    for column in ("#", "Encapsulation", "Source", "Destination", "Status"):
+        table.add_column(column)
+    for i, d in enumerate(decoded, 1):
+        table.add_row(str(i), d.encapsulation, d.source or "-", d.destination or "-", d.status)
+    console.print(table)
+
+
+def _split(addr: IPv8Address) -> tuple[int, int]:
+    value = addr.to_int()
+    return value >> 32, value & 0xFFFF_FFFF
+
+
+def _write_04(
+    output_path: str, src: IPv8Address, dst: IPv8Address, payload: bytes, *, count: int, over4: bool, as_json: bool
+) -> None:
+    try:
+        frames = []
+        for i in range(count):
+            datagram = pcap04.udp_datagram(40000, 8008, payload)
+            packet = shim.build(_split(src), _split(dst), datagram, identification=i & 0xFFFF)
+            frames.append(
+                pcap04.over4_frame(packet, 0xC6336401, 0xC6336402) if over4 else pcap04.native_frame(packet)
+            )
+    except IPv8LabError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(1)
+    stats = pcap04.write_frames(output_path, frames, interval_ns=1_000_000_000)
+    info = {
+        "output": output_path,
+        "draft": "04",
+        "link_type": "ethernet",
+        "encapsulation": "8-over-4" if over4 else "native",
+        "packets": stats.packets,
+        "bytes_total": stats.bytes_total,
+        "file_size": stats.file_size,
+    }
+    if as_json:
+        typer.echo(json.dumps(info, indent=2))
+        return
+    console.print(
+        f"[green]✓[/green] Wrote {stats.packets} draft-04 {info['encapsulation']} frames to {output_path} "
+        f"({stats.file_size} bytes). Open with the --draft 04 dissector."
+    )
+
+
 @app.command("dissector")
 def gen_dissector(
     output: str = typer.Option("", "--output", "-o", help="Output file path (default: stdout)."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
+    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
 ) -> None:
-    """Generate Wireshark Lua dissector for IPv8 protocol."""
-    lua = generate_lua_dissector()
+    """Generate a Wireshark Lua dissector (-02 header, or the -04 shim with --draft 04)."""
+    lua = pcap04.generate_lua_dissector_04() if draft is Draft.D04 else generate_lua_dissector()
 
     if output:
-        save_lua_dissector(output)
+        Path(output).write_text(lua, encoding="utf-8")
         if as_json:
             typer.echo(json.dumps({"output": output, "size": len(lua)}, indent=2))
         else:
@@ -183,8 +267,33 @@ def gen_dissector(
 def run_demo(
     output: str = typer.Option("demo.pcap", "--output", "-o", help="Output .pcap file."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
+    draft: Draft = typer.Option(DEFAULT_DRAFT, "--draft", help=DRAFT_HELP),
 ) -> None:
     """Generate a demo .pcap with sample IPv8 packets."""
+    if draft is Draft.D04:
+        stats, demo = pcap04.write_demo(output)
+        if as_json:
+            typer.echo(
+                json.dumps(
+                    {
+                        "output": output,
+                        "draft": "04",
+                        "packets": stats.packets,
+                        "bytes_total": stats.bytes_total,
+                        "file_size": stats.file_size,
+                        "frames": [p.description for p in demo],
+                    },
+                    indent=2,
+                )
+            )
+            return
+        console.print("[bold]PCAP Demo (draft-04)[/bold]")
+        for i, p in enumerate(demo, 1):
+            console.print(f"  #{i} {p.description}")
+        console.print(f"\n[green]✓[/green] {stats.packets} packets → {output} ({stats.file_size} bytes)")
+        console.print("Open with: wireshark -X lua_script:ipv8_04.lua " + output)
+        return
+
     writer = PcapWriter()
 
     packets_data = [
