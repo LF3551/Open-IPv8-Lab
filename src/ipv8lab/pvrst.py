@@ -16,6 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum, auto
 
+from ipv8lab import deprecation
+
 
 class ZoneServerRole(Enum):
     """Zone Server role in PVRST."""
@@ -63,6 +65,9 @@ class PVRSTBridge:
     config: PVRSTConfig = field(default_factory=PVRSTConfig)
     _port_states: dict[int, dict[int, str]] = field(default_factory=dict)
 
+
+    def __post_init__(self) -> None:
+        deprecation.warn_if_04("pvrst")
     def set_port_state(self, vlan_id: int, port: int, state: str) -> None:
         """Set port state for a VLAN (forwarding/blocking/learning/disabled)."""
         valid = {"forwarding", "blocking", "learning", "listening", "disabled"}

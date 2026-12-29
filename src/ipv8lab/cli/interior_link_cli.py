@@ -9,6 +9,7 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address
 from ipv8lab.interior_link import (
     check_interior_link_egress,
@@ -19,6 +20,11 @@ from ipv8lab.interior_link import (
 )
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("ilink")
 
 
 @app.command()

@@ -20,8 +20,8 @@ import time
 from dataclasses import dataclass, field
 from enum import Enum
 
+from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address, asn_to_prefix
-
 
 # ===================================================================
 # Constants
@@ -266,6 +266,9 @@ class WHOIS8Server:
 
     # -- registry management -------------------------------------------------
 
+
+    def __post_init__(self) -> None:
+        deprecation.warn_if_04("whois8")
     def register_asn(self, record: WHOIS8ASNRecord) -> None:
         """Register an ASN record. Rejects reserved ranges."""
         reason = _reserved_reason(record.asn)

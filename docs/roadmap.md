@@ -144,15 +144,15 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 
 ### Core (v0.20)
 
-- [ ] Wire format: 12-octet shim (Version, reserved bits and 24-bit Cost Factor, then Source and Destination Route Number)
+- [x] Wire format: 12-octet shim (Version, reserved bits and 24-bit Cost Factor, then Source and Destination Route Number)
       in front of an unchanged IPv4 packet, replacing the 28-octet header (Section 7)
-- [ ] 8-over-4: the same packet inside an outer IPv4 header with the IPv8-in-IPv4 protocol number
+- [x] 8-over-4: the same packet inside an outer IPv4 header with the IPv8-in-IPv4 protocol number
 - [ ] Route Number (RN) terminology in place of the ASN prefix
-- [ ] Canonical address notation `<RN>-<LA>`; the dotted eight-octet form accepted on input only
-- [ ] Route spaces: public, private (127), scoped (222) and Route Connect (201), and the rule that routes never cross them
-- [ ] Reserved blocks: 223 experimental, 224 internal masking, 225–239 future use, 240–254 IANA-reserved, 255 system use
-- [ ] RINE moved from `100.r.r.r` to `200.r.r.r`
-- [ ] EtherType `0x88B5` (IEEE 802 Local Experimental) in PCAP export and the Wireshark dissector
+- [x] Canonical address notation `<RN>-<LA>`; the dotted eight-octet form accepted on input only
+- [x] Route spaces: public, private (127), scoped (222) and Route Connect (201), and the rule that routes never cross them
+- [x] Reserved blocks: 223 experimental, 224 internal masking, 225–239 future use, 240–254 IANA-reserved, 255 system use
+- [x] RINE moved from `100.r.r.r` to `200.r.r.r`
+- [x] EtherType `0x88B5` (IEEE 802 Local Experimental) in PCAP export and the Wireshark dissector
 
 ### Supporting changes (v0.21)
 
@@ -161,7 +161,9 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [ ] DNS8 handles from `198.18.0.0/15` for IPv4-only clients
 - [ ] Forwarding modes: native, Provider Edge and per-RN table
 - [ ] BGP8 as BGP-4 carrying IPv8 reachability; Cost Factor moved to BGP8x
-- [ ] WHOIS8 marked deprecated in favour of RPKI and ASPA
+- [x] WHOIS8 marked deprecated in favour of RPKI and ASPA
+- [x] Features -04 removed or replaced (/16 minimum prefix, interop prefix and ASNs, interior link
+      convention, -02 CGNAT, PVRST, compliance tiers, NIC rate limits) warn under `--draft 04`
 
 ## Future
 

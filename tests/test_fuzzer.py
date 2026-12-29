@@ -8,6 +8,8 @@ from __future__ import annotations
 import random
 import struct
 
+import pytest
+
 from ipv8lab.fuzzer import (
     HEADER_SIZE,
     FuzzCase,
@@ -29,6 +31,8 @@ from ipv8lab.fuzzer import (
     mutate_truncate,
     _compute_checksum,
 )
+
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
 
 
 # ---------------------------------------------------------------------------

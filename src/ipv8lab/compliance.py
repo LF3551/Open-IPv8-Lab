@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import IntEnum
 
+from ipv8lab import deprecation
+
 
 class Tier(IntEnum):
     """IPv8 device compliance tier."""
@@ -100,6 +102,7 @@ def check_compliance(
     capabilities: set[str] | frozenset[str],
 ) -> ComplianceResult:
     """Check whether a set of capabilities meets a tier's requirements."""
+    deprecation.warn_if_04("compliance")
     required = _TIER_REQUIREMENTS[tier]
     caps = frozenset(capabilities)
     missing = required - caps

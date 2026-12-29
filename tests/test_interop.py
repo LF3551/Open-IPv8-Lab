@@ -21,6 +21,8 @@ from ipv8lab.interop import (
 )
 from ipv8lab.cli.interop_cli import app
 
+pytestmark = pytest.mark.draft02  # checks -02 behaviour; the -04 behaviour is tested separately
+
 
 runner = CliRunner()
 

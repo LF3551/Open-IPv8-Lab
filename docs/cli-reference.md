@@ -49,6 +49,10 @@ All commands support `--json` for machine-readable output.
 `ipv8lab --draft 04 <command>` for one command, or `IPV8LAB_DRAFT=04` for a shell. Commands that
 have their own `--draft` option use it first.
 
+Commands for features that -04 removed or replaced (`whois8`, `prefixenf`, `interop`, `ilink`,
+`cgnat`) keep working as -02 features; under `--draft 04` they print one `[draft-04]` notice to
+stderr, so JSON on stdout stays intact.
+
 ---
 
 ## addr
