@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- The README demo GIFs show draft-04 output and are generated from real runs by
+  `scripts/make_demo_gifs.py` (the earlier ones showed -02 notations and could not be
+  regenerated); README counts and the -04 feature table are current.
+
 ### Added
 - The trust-state operational pattern of draft-thain-ipv8-04 Sections 4.9 and 10.7 in
   `ipv8lab.truststate`: `verify` shows the diff without installing anything, `update` installs

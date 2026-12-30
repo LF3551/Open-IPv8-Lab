@@ -12,7 +12,7 @@
 [![codecov](https://codecov.io/gh/LF3551/Open-IPv8-Lab/graph/badge.svg)](https://codecov.io/gh/LF3551/Open-IPv8-Lab)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20201237.svg)](https://doi.org/10.5281/zenodo.20201237)
 
-Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **80 modules**, **36 CLI commands**, **2859 tests**.
+Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **82 modules**, **36 CLI commands**, **2971 tests**.
 
 > **Educational project.** Not an official IPv8 implementation, not production networking software.
 
@@ -25,7 +25,7 @@ Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF
 ## Demo
 
 <details>
-<summary><b>CLI Overview</b> — address parsing, packet building, hex dump</summary>
+<summary><b>CLI Overview</b> — <code>&lt;RN&gt;-&lt;LA&gt;</code> addresses, the 12-octet shim, hex dump</summary>
 
 <p align="center">
   <img src="assets/demo-overview.gif" alt="CLI Overview Demo" width="100%">
@@ -33,7 +33,7 @@ Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF
 </details>
 
 <details open>
-<summary><b>Traceroute8</b> — linear, diamond, loop detection, multi-path</summary>
+<summary><b>traceroute8 and route spaces</b> — RN-change, scoped-link and RINE markers; private and scoped RNs at a session</summary>
 
 <p align="center">
   <img src="assets/demo-traceroute.gif" alt="Traceroute Demo" width="100%">
@@ -96,8 +96,9 @@ Python modules, mapped section by section in **[draft-04](docs/draft-04.md)**:
 | ipv8-04 | Locator `<RN>-<LA>`, Route Number blocks, route spaces | `locator` |
 | ipv8-04 | 12-octet shim, 8-over-4, fragmentation | `shim`, `packet` |
 | ipv8-04 | Route Space Protection | `route_space_protection` (`ipv8lab spaceprot`) |
+| ipv8-04 | Trust state: verify, operator update, rollback | `truststate` |
 | ipv8-04 | Frames and captures, Wireshark dissector | `pcap04` (`ipv8lab pcap`) |
-| support8-00 | ARP8, ICMPv8 and traceroute8, Route8, ACL8, DNS8 | `arp8`, `icmp8`, `route8`, `acl8`, `dns8` |
+| support8-00 | ARP8, ICMPv8 and traceroute8, Route8, pseudowires (EoIPv8, EoMPLS), ACL8, DNS8 | `arp8`, `icmp8`, `route8`, `pseudowire`, `acl8`, `dns8` |
 | zoneserver-00 | XLATE8, the Zone Server pair, DHCP8, OAuth8, DNS8 server, configuration, WireGuard tunnels | `xlate8`, `zspair`, `zsadmit`, `oauth8`, `zsdns8`, `zsconfig`, `zstunnel` |
 | routing-protocols-00 | BGP8 (VPNv4, native NLRI8, community form), OSPF8, IS-IS8 | `bgp8`, `igp8` |
 | routing-protocols-00 | BGP8x: Cost Factor, Sun Tzu trust verification | `bgp8x` |
@@ -205,7 +206,7 @@ pytest -v              # draft-04, the default
 pytest -v --draft 02   # the same suite starting on draft-02
 ```
 
-2859 tests covering all 80 modules; CI runs both.
+2971 tests covering all 82 modules; CI runs both.
 
 ---
 
