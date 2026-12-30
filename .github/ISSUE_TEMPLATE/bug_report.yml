@@ -12,7 +12,18 @@ body:
     attributes:
       label: Version
       description: "Output of `ipv8lab --version`"
-      placeholder: "0.12.4"
+      placeholder: "open-ipv8-lab 0.20.0 (default revision: draft-thain-ipv8-04)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: draft-revision
+    attributes:
+      label: Draft revision
+      description: "Which revision the command followed: the default, or --draft 02 / IPV8LAB_DRAFT=02."
+      options:
+        - draft-04 (default)
+        - draft-02 (--draft 02 or IPV8LAB_DRAFT=02)
     validations:
       required: true
 

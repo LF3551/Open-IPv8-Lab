@@ -15,7 +15,10 @@ Open-IPv8-Lab is an **experimental, educational, userspace-only** toolkit. It do
 - Packet parser vulnerabilities (malformed input, buffer overflows in pure Python)
 - CLI injection via crafted arguments
 - Denial-of-service in simulation loops (infinite recursion, memory exhaustion)
-- Logic errors in security modules: ingress filtering, ACL8, prefix enforcement
+- Logic errors in security modules: route-space protection, ACL8, Zone Server admission (OAuth8
+  token checks), DNS8 policy, trust-state updates, ingress filtering
+- Errors in the pure-Python Ed25519 (`ed25519.py`) and X25519 (`zstunnel.py`) code against
+  RFC 8032 and RFC 7748
 - Dependency vulnerabilities in `typer`, `rich`, `textual`, `pyyaml`
 
 ### Out of scope
@@ -27,11 +30,18 @@ Open-IPv8-Lab is an **experimental, educational, userspace-only** toolkit. It do
 
 ## Known limitations
 
-1. **No real cryptography** — mTLS and OAuth8 use mock implementations with placeholder keys. Do not use for production authentication.
+1. **Lab cryptography only.** OAuth8 tokens are signed with real Ed25519 (RFC 8032) and Zone
+   Server tunnels use real X25519 (RFC 7748), both in pure Python and checked against the RFC
+   vectors and the `cryptography` package, but **not constant-time**. The `mtls` module is a mock
+   (HMAC-SHA256 in place of signatures). Do not use any of it for keys that matter.
 2. **No input sanitization on YAML configs** — `pyyaml.safe_load()` is used (no arbitrary code execution), but malicious YAML can cause excessive memory usage.
-3. **Stateful CLI is process-scoped** — commands like `zone init` store state in module-level variables, lost between process invocations. Not a security issue, but may surprise users.
+3. **CLI state is stored as Python pickles.** Commands keep their state between invocations in
+   `~/.ipv8lab/state` (or `$IPV8LAB_STATE_DIR`), one pickle per command group. Loading a pickle
+   runs code, so never point `IPV8LAB_STATE_DIR` at a directory someone else can write to.
+   `ipv8lab state show` lists the files and `ipv8lab state reset` removes them.
 4. **No rate limiting on CLI** — the fuzzer and benchmark tools can consume significant CPU. This is by design for testing.
-5. **WHOIS8/NetLog8 are mocks** — they simulate protocol behaviour without real network I/O or persistent storage.
+5. **WHOIS8 and NetLog8 are mocks.** They simulate the protocols without real network I/O.
+   WHOIS8 is a draft-02 feature; draft-04 replaces it with RPKI and ASPA.
 
 ## Fuzz testing
 
@@ -44,8 +54,8 @@ The built-in packet fuzzer (`ipv8lab fuzz`) tests protocol robustness with 9 mut
 | `boundary` | Insert boundary values (0x00, 0xFF, max int) |
 | `truncate` | Truncate packets to random lengths |
 | `extend` | Append random data beyond expected length |
-| `checksum` | Corrupt CRC32 checksums |
-| `field_mutate` | Mutate individual header fields |
+| `checksum` | Corrupt the header checksum (the inner IPv4 header under -04, the CRC32 of the -02 header) |
+| `field_mutate` | Mutate individual header and shim fields |
 | `fragment` | Generate invalid fragmentation combinations |
 | `combined` | All strategies combined (default) |
 
@@ -74,7 +84,7 @@ ipv8lab fuzz targets
 | Target | What it tests |
 |--------|---------------|
 | `parser` | Packet deserialization — malformed headers, invalid fields |
-| `security` | Ingress filtering, prefix validation, ASN spoofing detection |
+| `security` | Ingress filtering, Route Number validation, spoofing detection |
 | `fragment` | Fragmentation/reassembly — overlapping fragments, invalid offsets |
 | `routing` | Route table lookup — invalid prefixes, unreachable destinations |
 | `all` | All targets combined |

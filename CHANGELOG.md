@@ -6,7 +6,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-30
+
+Follows draft-thain-ipv8-04 and its companion drafts (support8-00, zoneserver-00,
+routing-protocols-00) by default. The -02 behaviour stays available with `--draft 02`.
+
 ### Changed
+- The repository root follows -04: `demo.pcap` is the -04 demo capture next to
+  `ipv8_dissector_04.lua`; the -02 pair is `demo_02.pcap` and `ipv8_dissector_02.lua` (the former
+  `demo.pcap` and `ipv8_dissector.lua`).
+- **The default revision is now draft-thain-ipv8-04.** Commands, the Python API and the test suite
+  start on -04; `ipv8lab --draft 02`, `IPV8LAB_DRAFT=02` and `draft.use("02")` keep the -02
+  behaviour of earlier releases. Features that -04 removed still work and warn once under -04.
 - `--help` defaults and examples are locators (`frag`, `pcap write`, `socket`, `xlate8`, `interop`,
   `bgp8 advertise` showed -02 notations); a test checks the help of every group and subcommand.
 - Documentation describes draft-04 throughout: Overview, Architecture, Routing (formerly Routing
@@ -20,86 +31,42 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   exist, a literal `[--over4]`, wrong `nat8` arguments).
 - Rich tables are written in the canonical form too; the `Input` row of `addr parse` keeps what
   was typed.
-
-### Added
-- `ipv8lab capture demo` writes a small `.iv8cap` capture; nothing in the CLI produced one, so the
-  documented `capture read`, `capture info` and `pcap export` had no input.
-
-### Added
-- CLI for the -04 modules, which had a Python API only: `ipv8lab route8` (VRF names, RD/RT,
-  gateways, dispatch and the route display), `acl8` (parse, check a flow against the three
-  layers, demo), `pseudowire` (convert to the IOS-XE form, check both ends), `zs` (the Zone
-  Server: XLATE8, the pair, EdDSA tokens, configuration check, tunnel keys), `bgp8x` (CFv1, a
-  Sun Tzu demo), `trust` (verify, update, rollback, status), and `bgp8 encode|rov` for BGP8
-  Part I.
-
-### Changed
 - Command groups that run draft-02 models under the -04 default now say so once on stderr and
   name what replaced them: `zone`, `xlate8`, `xlate8lb`, the -02 path selection of `bgp8`, `cf`,
   `route`, `rineprot`, `ilinkprot` and `vpc` (before, only six groups did). The top-level help
   labels each group with its draft and section.
 - All CLI output follows the revision: -02 addresses printed by any command are written as
   locators under -04 (`arp8 discover`, `ilink` and others still printed -02 notations).
-
-### Fixed
-- Stateful command groups lost their state between invocations, so documented sequences such as
-  `nat8 init` then `nat8 add-static`, or `whois8 register` then `whois8 lookup`, could not work.
-  The state of 20 groups is now kept in `$IPV8LAB_STATE_DIR` (default `~/.ipv8lab/state`);
-  `ipv8lab state show` and `ipv8lab state reset [group]` manage it.
-- An IPv8 Lab error (a bad address, packet or prefix) escaped as a traceback from commands that
-  caught only `ValueError`; the `ipv8lab` entry point now prints it as one `Error:` line and exits
-  with 1.
-
-### Changed
 - The README demo GIFs show draft-04 output and are generated from real runs by
   `scripts/make_demo_gifs.py` (the earlier ones showed -02 notations and could not be
   regenerated); README counts and the -04 feature table are current.
+- `pytest` starts on -04 and `pytest --draft 02` on -02; every test now sets `IPV8LAB_DRAFT` to the
+  revision it starts on, so CLI invocations inside tests follow it. CI runs the suite under both
+  revisions (before, CI ran -02 only).
+- README and documentation describe -04: a new [draft-04](docs/draft-04.md) page (choosing the
+  revision, what changed, the module map), the shim in Packet Format, -04 terms in the Glossary,
+  -04 and companion sections in Spec Coverage; pages that describe -02 say so.
+- The package description and keywords on PyPI, the Homebrew formula, the image label and the
+  documentation site name draft-thain-ipv8-04; README links are absolute, so they work on the PyPI
+  page.
 
 ### Added
+- `ipv8lab --version`: the version and the default draft revision (the bug report template asked
+  for it before it existed); the bug report asks which revision the command followed.
+- `ipv8lab capture demo` writes a small `.iv8cap` capture; nothing in the CLI produced one, so the
+  documented `capture read`, `capture info` and `pcap export` had no input.
+- CLI for the -04 modules, which had a Python API only: `ipv8lab route8` (VRF names, RD/RT,
+  gateways, dispatch and the route display), `acl8` (parse, check a flow against the three
+  layers, demo), `pseudowire` (convert to the IOS-XE form, check both ends), `zs` (the Zone
+  Server: XLATE8, the pair, EdDSA tokens, configuration check, tunnel keys), `bgp8x` (CFv1, a
+  Sun Tzu demo), `trust` (verify, update, rollback, status), and `bgp8 encode|rov` for BGP8
+  Part I.
 - The trust-state operational pattern of draft-thain-ipv8-04 Sections 4.9 and 10.7 in
   `ipv8lab.truststate`: `verify` shows the diff without installing anything, `update` installs
   it as a named operator's action (no background refresh), a console warning after 7 days
   without refresh (configurable), the previous versions retained for `rollback`, and a NetLog8
   event for every update and rollback. It holds RPKI payloads, RINE membership or Sun Tzu
   baselines alike.
-
-### Fixed
-- The SHOULD-level gaps of the audit:
-  - ARP8 subnet query (support8 2.6.3): replies wait a random 0–100 ms, go to the broadcast
-    address and leave out subnets already heard (`SubnetResponder`); requests are repeated twice
-    a second apart (`subnet_request_schedule`).
-  - DHCP8: a reduced MTU (option 26) on segments mostly carried 8-over-4 (support8 3.5); DHCP
-    snooping when the Zone Server bridges the segment, dropping OFFER/ACK/NAK from other ports
-    (zoneserver 6).
-  - DNS8 server: unvalidated answers refused for zones known to be signed, or always with
-    `require_dnssec` (support8 6.3 and 8, zoneserver 15); private and scoped RNs taken only from
-    the operator's own DNS; the 8D route primed in Route8 when the answer goes out
-    (`Route8.prime`, support8 4.5); a cap on the handles one client holds, logged
-    (zoneserver 15); clients that never use their handles reported (support8 8).
-- ARP8 (support8 Sections 2.6.5, 2.8): an interface refuses a 255th secondary IPv8 address;
-  failed (unanswered) cache entries are bounded at 256, the oldest evicted first, instead of
-  growing until the idle timer; answers can be rate-limited per source MAC
-  (`Device.answers_per_second`) with the table of senders itself bounded.
-- OAuth8 (zoneserver Sections 8.1, 15): `oauth8.KeyStore` keeps the signing key out of `repr`,
-  refuses to export it through the management interface, and rotates it; rotation drops the old
-  key from the issuer, so every token it signed is refused.
-- BGP8x (routing-protocols Section 4.6): CF-ANOMALY events now trigger the trust transition
-  themselves: `SunTzu.advertisement(..., computed=...)` runs the anomaly checks and feeds the
-  result into the state machine. Route-space rejections of a peer count as anomalies
-  (`SunTzu.route_space_violation`, Section 5.2).
-- A run-time configuration conflict is a NetLog8 SEC-ALERT (-04 Section 10.4), not an "ALARM".
-- draft-thain-ipv8-04 Section 3 says implementations MUST emit the canonical form on output; under
-  the -04 default several commands still printed -02 notations: `route simulate`, `bgp8`,
-  `xlate8lb`, `interop`, `rineprot`, `multizone`, and messages from validation, security, routing
-  and the UDP runner. They use `str()` of the address, which follows the revision, and the
-  commands whose -02 modules build address strings themselves pass their output through
-  `dump.canonical_text()`. A test runs the CLI under -04 and fails on any -02 notation.
-- The dashboard badge read an `asn_notation` field that `address_summary` never had (it showed
-  `undefined`); the summary now has `locator` and `display`, and the badge shows `display`.
-- The examples (`two_asn_demo.yaml`, `three_asn_mesh.yaml`, the demo scripts) are written as
-  locators; `address_examples.txt` lists the locator first.
-
-### Added
 - Pseudowires per draft-thain-support8-00 Section 4.6 in `ipv8lab.pseudowire` (REQUIRED on a Zone
   Server, missing until now): the classic `xconnect` line and the IOS-XE form, the classic line
   converted and marked, the VC-ID comment in the running configuration; agreement on VC ID and MTU
@@ -108,19 +75,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   EoIPv8 with an L2TPv3 data header (session ID = VC ID, cookie) in IPv4 protocol 115 behind the
   shim; EoMPLS (RFC 4448) with static labels and control-word mismatch detection; MTU scaled back
   with a warning where the path is too small; stitching of two pseudowires.
-
-### Changed
-- **The default revision is now draft-thain-ipv8-04.** Commands, the Python API and the test suite
-  start on -04; `ipv8lab --draft 02`, `IPV8LAB_DRAFT=02` and `draft.use("02")` keep the -02
-  behaviour of earlier releases. Features that -04 removed still work and warn once under -04.
-- `pytest` starts on -04 and `pytest --draft 02` on -02; every test now sets `IPV8LAB_DRAFT` to the
-  revision it starts on, so CLI invocations inside tests follow it. CI runs the suite under both
-  revisions (before, CI ran -02 only).
-- README and documentation describe -04: a new [draft-04](docs/draft-04.md) page (choosing the
-  revision, what changed, the module map), the shim in Packet Format, -04 terms in the Glossary,
-  -04 and companion sections in Spec Coverage; pages that describe -02 say so.
-
-### Added
 - draft-thain-ipv8-04 addressing in `ipv8lab.locator`: the canonical locator `<RN>-<LA>` (render and
   parse, RN as a decimal integer or four dotted octets, asn-simplification on or off), prefixes
   `<RN>-<LA>/N` with N limited to 0–32, the Route Number blocks of Table 1, the five route spaces of
@@ -324,6 +278,51 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI job that decodes the draft-04 captures with a real tshark (`pytest -m wireshark`).
 
 ### Fixed
+- The Docker Hub description still said draft-02 and its example repeated `ipv8lab` after the
+  image's entrypoint: the workflow passed a non-existent input to build-push-action. A separate
+  step now publishes `.github/dockerhub.md`. The PyPI upload skips files that already exist, since
+  the tag and the release both trigger it.
+- Stateful command groups lost their state between invocations, so documented sequences such as
+  `nat8 init` then `nat8 add-static`, or `whois8 register` then `whois8 lookup`, could not work.
+  The state of 20 groups is now kept in `$IPV8LAB_STATE_DIR` (default `~/.ipv8lab/state`);
+  `ipv8lab state show` and `ipv8lab state reset [group]` manage it.
+- An IPv8 Lab error (a bad address, packet or prefix) escaped as a traceback from commands that
+  caught only `ValueError`; the `ipv8lab` entry point now prints it as one `Error:` line and exits
+  with 1.
+- The SHOULD-level gaps of the audit:
+  - ARP8 subnet query (support8 2.6.3): replies wait a random 0–100 ms, go to the broadcast
+    address and leave out subnets already heard (`SubnetResponder`); requests are repeated twice
+    a second apart (`subnet_request_schedule`).
+  - DHCP8: a reduced MTU (option 26) on segments mostly carried 8-over-4 (support8 3.5); DHCP
+    snooping when the Zone Server bridges the segment, dropping OFFER/ACK/NAK from other ports
+    (zoneserver 6).
+  - DNS8 server: unvalidated answers refused for zones known to be signed, or always with
+    `require_dnssec` (support8 6.3 and 8, zoneserver 15); private and scoped RNs taken only from
+    the operator's own DNS; the 8D route primed in Route8 when the answer goes out
+    (`Route8.prime`, support8 4.5); a cap on the handles one client holds, logged
+    (zoneserver 15); clients that never use their handles reported (support8 8).
+- ARP8 (support8 Sections 2.6.5, 2.8): an interface refuses a 255th secondary IPv8 address;
+  failed (unanswered) cache entries are bounded at 256, the oldest evicted first, instead of
+  growing until the idle timer; answers can be rate-limited per source MAC
+  (`Device.answers_per_second`) with the table of senders itself bounded.
+- OAuth8 (zoneserver Sections 8.1, 15): `oauth8.KeyStore` keeps the signing key out of `repr`,
+  refuses to export it through the management interface, and rotates it; rotation drops the old
+  key from the issuer, so every token it signed is refused.
+- BGP8x (routing-protocols Section 4.6): CF-ANOMALY events now trigger the trust transition
+  themselves: `SunTzu.advertisement(..., computed=...)` runs the anomaly checks and feeds the
+  result into the state machine. Route-space rejections of a peer count as anomalies
+  (`SunTzu.route_space_violation`, Section 5.2).
+- A run-time configuration conflict is a NetLog8 SEC-ALERT (-04 Section 10.4), not an "ALARM".
+- draft-thain-ipv8-04 Section 3 says implementations MUST emit the canonical form on output; under
+  the -04 default several commands still printed -02 notations: `route simulate`, `bgp8`,
+  `xlate8lb`, `interop`, `rineprot`, `multizone`, and messages from validation, security, routing
+  and the UDP runner. They use `str()` of the address, which follows the revision, and the
+  commands whose -02 modules build address strings themselves pass their output through
+  `dump.canonical_text()`. A test runs the CLI under -04 and fails on any -02 notation.
+- The dashboard badge read an `asn_notation` field that `address_summary` never had (it showed
+  `undefined`); the summary now has `locator` and `display`, and the badge shows `display`.
+- The examples (`two_asn_demo.yaml`, `three_asn_mesh.yaml`, the demo scripts) are written as
+  locators; `address_examples.txt` lists the locator first.
 - Under -04, `IPv8Packet.from_bytes()` did not drop a packet with a system-space Route Number
   (224 or 255), which -04 Section 4.2 requires; found by the -04 fuzzer.
 - NAT8 kept its mappings under `str(address)` and XLATE8 matched addresses as strings, so a mapping
@@ -332,6 +331,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `AF_INET8` is 46, the value of the Linux reference implementation (draft-04 Section 7.6); it was
   30, which is `AF_TIPC` on Linux. -02 gave no number.
 - `addr parse` named a locator input "Full 8-octet notation"; it now says "Locator <RN>-<LA> (draft-04)".
+- Under -04 the dashboard node cards showed the full 8-octet notation and its API summarised each
+  node from that notation; the cards show the locator and the API follows the revision.
+- `docker init` and `docker generate` wrote node addresses in -02 ASN dot notation into
+  `docker-compose.yml` and the node configs; under -04 they are locators.
+- `addr encode-asn` and `addr decode-prefix` printed the -02 "Routing prefix"; under -04 they print
+  the Route Number in both forms. `socket info` describes the `sockaddr_in8` fields as Route Number
+  and Local Address and cites -04 Section 7.6 instead of -02 Section 6.2.
+- The glossary expanded RINE as "Regional Internet Network Exchange"; -04 Section 2 says
+  "Regional Inter-Network Exchange".
+- The -02 Lua dissector registered itself in Wireshark's `wtap_encap` table under 147, the DLT
+  number, but the table is keyed by Wireshark's own encapsulation (USER0 = 45), so it never decoded
+  a frame. It registers under `wtap_encaps.USER0`; a CI test opens both root captures with tshark.
+- `pcap demo` and the -04 dissector header told users to load `ipv8_04.lua`, a file that does not
+  exist; they name `ipv8_dissector_04.lua`.
 - The CLI reference listed `addr classify` and `addr validate`, which do not exist.
 
 ## [0.13.0] — 2026-05-17
@@ -422,7 +435,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Test count: 1160 → 1827
 
-## [0.10.0] — 2026-05-14
+## 0.10.0 — 2026-05-14
 
 ### Added
 - End-to-end integration scenario (DHCP8 → OAuth8 → ACL8 → routing)
@@ -438,7 +451,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Test count: 680 → 988
 
-## [0.9.0] — 2026-05-14
+## 0.9.0 — 2026-05-14
 
 ### Added
 - Cost Factor (CF) metric simulation per §1.6
@@ -451,7 +464,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Test count: 498 → 680
 
-## [0.8.0] — 2026-05-14
+## 0.8.0 — 2026-05-14
 
 ### Added
 - Address class classification per §4
@@ -471,7 +484,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Test count: 320 → 498
 
-## [0.7.0] — 2026-05-14
+## 0.7.0 — 2026-05-14
 
 ### Added
 - Multi-hop mesh topologies with cycle detection
@@ -484,14 +497,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - Test count: 200 → 320
 
-## [0.6.0] — 2026-05-14
+## 0.6.0 — 2026-05-14
 
 ### Added
 - Packet hex dump utility — `ipv8lab packet dump`
 - JSON output mode (`--json` flag) on all commands
 - Mypy type checking in CI
 
-## [0.5.0] — 2026-05-14
+## 0.5.0 — 2026-05-14
 
 ### Added
 - UDP framing protocol (magic + length)
@@ -499,21 +512,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - UDP node runner with forwarding — `ipv8lab udp run`
 - UDP demo example
 
-## [0.4.0] — 2026-05-14
+## 0.4.0 — 2026-05-14
 
 ### Added
 - Node and Router abstractions for local testbed
 - Two-ASN demo scenario
 - Packet tracing through simulated networks
 
-## [0.3.0] — 2026-05-14
+## 0.3.0 — 2026-05-14
 
 ### Added
 - Route table and route lookup
 - YAML config loader for network topologies
 - Routing simulation — `ipv8lab route simulate`
 
-## [0.2.0] — 2026-05-14
+## 0.2.0 — 2026-05-14
 
 ### Added
 - IPv8 packet structure (28-byte header)
@@ -521,7 +534,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CRC32 checksum
 - CLI command — `ipv8lab packet`
 
-## [0.1.0] — 2026-05-14
+## 0.1.0 — 2026-05-14
 
 ### Added
 - IPv8Address class
@@ -529,15 +542,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Address validation
 - CLI command — `ipv8lab addr`
 
+[Unreleased]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.13.0...v0.20.0
+[0.13.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.9...v0.13.0
+[0.12.9]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.8...v0.12.9
+[0.12.8]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.7...v0.12.8
+[0.12.7]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.6...v0.12.7
+[0.12.6]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.5...v0.12.6
+[0.12.5]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.0...v0.12.5
 [0.12.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.11.0...v0.12.0
-[0.11.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.10.0...v0.11.0
-[0.10.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/LF3551/Open-IPv8-Lab/releases/tag/v0.1.0
+[0.11.0]: https://github.com/LF3551/Open-IPv8-Lab/releases/tag/v0.11.0
