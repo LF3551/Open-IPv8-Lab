@@ -3,8 +3,8 @@ class OpenIpv8Lab < Formula
 
   desc "Experimental userspace IPv8 toolkit (draft-thain-ipv8-04)"
   homepage "https://github.com/LF3551/Open-IPv8-Lab"
-  url "https://github.com/LF3551/Open-IPv8-Lab/archive/refs/tags/v0.12.5.tar.gz"
-  sha256 "ccd0452efc71b4050f3ec404723c3f4bc267d7913ee442f4d455a40379425bf7"
+  url "https://github.com/LF3551/Open-IPv8-Lab/archive/refs/tags/v0.20.0.tar.gz"
+  sha256 "948546acf03b6fe7a9bedd2709b6163620013853746add5b9db4923d6e9afc5e"
   license "Apache-2.0"
 
   depends_on "python@3.13"
