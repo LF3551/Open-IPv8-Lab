@@ -97,7 +97,7 @@ class InteriorLinkFilter:
             source=self.router_id,
             interface=interface,
             violation="Interior link address in BGP8 advertisement",
-            address=prefix.full_notation,
+            address=str(prefix),
         )
         self._traps.append(trap)
         return FilterResult(
@@ -121,7 +121,7 @@ class InteriorLinkFilter:
             source=self.router_id,
             interface=interface,
             violation="Interior link address in egress packet",
-            address=addr.full_notation,
+            address=str(addr),
         )
         self._traps.append(trap)
         return FilterResult(

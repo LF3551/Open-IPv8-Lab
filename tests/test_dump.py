@@ -3,6 +3,7 @@
 
 """Tests for ipv8lab.dump — hexdump and summary utilities."""
 
+from ipv8lab import draft
 from ipv8lab.address import IPv8Address
 from ipv8lab.dump import address_summary, hexdump, packet_summary
 from ipv8lab.packet import IPv8Packet
@@ -37,8 +38,13 @@ class TestPacketSummary:
         pkt.to_bytes()  # compute checksum
         s = packet_summary(pkt)
 
-        assert s["src"] == "0.0.251.240.10.0.0.1"
-        assert s["dst"] == "0.0.251.241.10.0.0.2"
+        assert (s["src"], s["dst"]) == (str(src), str(dst))  # what the revision emits
+        with draft.use("02"):
+            s02 = packet_summary(pkt)
+        assert (s02["src"], s02["dst"]) == ("0.0.251.240.10.0.0.1", "0.0.251.241.10.0.0.2")
+        with draft.use("04"):
+            s04 = packet_summary(pkt)
+        assert (s04["src"], s04["dst"]) == ("64496-10.0.0.1", "64497-10.0.0.2")  # -04 Section 3
         assert s["src_asn"] == 64496
         assert s["dst_asn"] == 64497
         assert s["payload_length"] == 4
@@ -57,3 +63,14 @@ class TestAddressSummary:
         s = address_summary("0.0.0.0.8.8.8.8")
         assert s["format"] == "Full 8-octet notation"
         assert s["type"] == "IPv4-compatible"
+
+
+def test_address_summary_display_follows_the_revision():
+    from ipv8lab.dump import address_summary
+
+    with draft.use("04"):
+        s04 = address_summary("64496.10.0.0.1")
+    with draft.use("02"):
+        s02 = address_summary("64496.10.0.0.1")
+    assert s04["locator"] == s02["locator"] == "64496-10.0.0.1"
+    assert (s04["display"], s02["display"]) == ("64496-10.0.0.1", "0.0.251.240.10.0.0.1")

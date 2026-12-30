@@ -111,7 +111,7 @@ class RINEPrefixFilter:
             interface=interface,
             interface_type=iface_type.value,
             violation="RINE prefix on non-peering interface",
-            address=addr.full_notation,
+            address=str(addr),
         )
         self._alerts.append(alert)
         return FilterResult(
@@ -139,7 +139,7 @@ class RINEPrefixFilter:
             interface=interface,
             interface_type="ebgp8",
             violation="RINE prefix in eBGP8 advertisement",
-            address=prefix.full_notation,
+            address=str(prefix),
         )
         self._alerts.append(alert)
         return FilterResult(

@@ -11,6 +11,8 @@ from rich.console import Console
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.simulator import NetworkSimulator
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -25,13 +27,13 @@ def simulate(
     """Run a routing simulation from a YAML config file."""
     path = Path(config)
     if not path.exists():
-        console.print(f"[red]Error:[/red] Config not found: {config}")
+        canonical_print(console, f"[red]Error:[/red] Config not found: {config}")
         raise typer.Exit(1)
 
     try:
         sim = NetworkSimulator.load_config(path)
     except Exception as exc:
-        console.print(f"[red]Error loading config:[/red] {exc}")
+        canonical_print(console, f"[red]Error loading config:[/red] {exc}")
         raise typer.Exit(1)
 
     # Auto-detect src / dst if not provided
@@ -40,29 +42,29 @@ def simulate(
     ]
     if src is None:
         if not host_nodes:
-            console.print("[red]No host nodes found in config.[/red]")
+            canonical_print(console, "[red]No host nodes found in config.[/red]")
             raise typer.Exit(1)
         src = host_nodes[0].name
 
     if dst is None:
         if len(host_nodes) < 2:
-            console.print("[red]Need at least 2 host nodes for auto-detect.[/red]")
+            canonical_print(console, "[red]Need at least 2 host nodes for auto-detect.[/red]")
             raise typer.Exit(1)
         dst = host_nodes[1].address.asn_notation
 
-    console.print(f"[bold]Network:[/bold] {sim.name}")
-    console.print(f"[bold]From:[/bold] {src} → [bold]To:[/bold] {dst}")
-    console.print(f"[bold]Destination:[/bold] {dst}")
-    console.print(f"[bold]Payload:[/bold] {payload}")
-    console.print()
+    canonical_print(console, f"[bold]Network:[/bold] {sim.name}")
+    canonical_print(console, f"[bold]From:[/bold] {src} → [bold]To:[/bold] {dst}")
+    canonical_print(console, f"[bold]Destination:[/bold] {dst}")
+    canonical_print(console, f"[bold]Payload:[/bold] {payload}")
+    canonical_print(console, )
 
     try:
         trace = sim.send(src, dst, payload)
     except (IPv8LabError, KeyError) as exc:
-        console.print(f"[red]Simulation error:[/red] {exc}")
+        canonical_print(console, f"[red]Simulation error:[/red] {exc}")
         raise typer.Exit(1)
 
-    console.print("[bold green]Trace:[/bold green]")
+    canonical_print(console, "[bold green]Trace:[/bold green]")
     delivered_to: str = ""
     delivered_payload: str = ""
     for line in trace:
@@ -72,11 +74,11 @@ def simulate(
             delivered_payload = parts[2] if len(parts) > 2 else ""
             continue
         # Render hop line with alignment
-        console.print(f"  {line}")
+        canonical_print(console, f"  {line}")
 
-    console.print()
+    canonical_print(console, )
     if delivered_to:
-        console.print(f"Packet delivered to [bold]{delivered_to}[/bold].")
-        console.print(f"Payload: {delivered_payload}")
+        canonical_print(console, f"Packet delivered to [bold]{delivered_to}[/bold].")
+        canonical_print(console, f"Payload: {delivered_payload}")
     else:
-        console.print("[red]Packet was not delivered.[/red]")
+        canonical_print(console, "[red]Packet was not delivered.[/red]")

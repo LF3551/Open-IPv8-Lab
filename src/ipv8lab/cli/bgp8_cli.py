@@ -16,6 +16,8 @@ from ipv8lab.bgp8_selection import BGP8PathSelector, build_advertisement
 from ipv8lab.companions import BGP8Peer
 from ipv8lab.cost_factor import CFComponents
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -42,14 +44,14 @@ def init_selector(
     _selector.intrazone_cf = intrazone_cf
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "status": "initialized",
             "local_asn": asn,
             "intrazone_cf": _selector.intrazone_cf,
         }, indent=2))
         return
 
-    console.print(f"[green]✓[/green] BGP8 selector initialized (ASN {asn})")
+    canonical_print(console, f"[green]✓[/green] BGP8 selector initialized (ASN {asn})")
 
 
 @app.command("add-peer")
@@ -66,14 +68,14 @@ def add_peer(
     sel.add_peer(peer)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "asn": asn, "address": address, "is_ebgp": ebgp,
             "description": description, "total_peers": sel.peer_count,
         }, indent=2))
         return
 
     kind = "eBGP8" if ebgp else "iBGP8"
-    console.print(f"[green]✓[/green] Peer AS{asn} ({kind}) added")
+    canonical_print(console, f"[green]✓[/green] Peer AS{asn} ({kind}) added")
 
 
 @app.command("advertise")
@@ -111,7 +113,7 @@ def advertise(
                 geographic=geographic,
             )
         except ValueError as exc:
-            console.print(f"[red]Error:[/red] {exc}")
+            canonical_print(console, f"[red]Error:[/red] {exc}")
             raise typer.Exit(1)
 
     adv, cf_value = build_advertisement(
@@ -127,7 +129,7 @@ def advertise(
     )
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "accepted": ok, "prefix": prefix, "origin_asn": origin_asn,
             "as_path": list(path_tuple), "cf_value": cf_value,
             "hop_cfs": list(final_hop_cfs),
@@ -136,9 +138,9 @@ def advertise(
         return
 
     if ok:
-        console.print(f"[green]✓[/green] Advertisement accepted: {prefix} from AS{origin_asn}")
+        canonical_print(console, f"[green]✓[/green] Advertisement accepted: {prefix} from AS{origin_asn}")
     else:
-        console.print(f"[red]✗[/red] Advertisement rejected: {prefix} from AS{origin_asn}")
+        canonical_print(console, f"[red]✗[/red] Advertisement rejected: {prefix} from AS{origin_asn}")
 
 
 @app.command("withdraw")
@@ -152,16 +154,16 @@ def withdraw(
     ok = sel.withdraw(prefix, origin_asn)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "withdrawn": ok, "prefix": prefix, "origin_asn": origin_asn,
             "rib_size": sel.rib_size(),
         }, indent=2))
         return
 
     if ok:
-        console.print(f"[green]✓[/green] Withdrawn: {prefix} from AS{origin_asn}")
+        canonical_print(console, f"[green]✓[/green] Withdrawn: {prefix} from AS{origin_asn}")
     else:
-        console.print(f"[yellow]![/yellow] Nothing to withdraw: {prefix} from AS{origin_asn}")
+        canonical_print(console, f"[yellow]![/yellow] Nothing to withdraw: {prefix} from AS{origin_asn}")
 
 
 @app.command("select")
@@ -191,20 +193,20 @@ def select_best(
             }
         else:
             data["best"] = None
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     if result.best is None:
-        console.print(f"[yellow]No path for {prefix}:[/yellow] {result.reason}")
+        canonical_print(console, f"[yellow]No path for {prefix}:[/yellow] {result.reason}")
         return
 
-    console.print(f"[bold]Best path for {prefix}:[/bold]")
+    canonical_print(console, f"[bold]Best path for {prefix}:[/bold]")
     b = result.best
-    console.print(f"  Origin: AS{b.advertisement.origin_asn}")
-    console.print(f"  AS-path: {list(b.advertisement.as_path)}")
-    console.print(f"  Accumulated CF: {b.accumulated_cf}")
+    canonical_print(console, f"  Origin: AS{b.advertisement.origin_asn}")
+    canonical_print(console, f"  AS-path: {list(b.advertisement.as_path)}")
+    canonical_print(console, f"  Accumulated CF: {b.accumulated_cf}")
     if b.anomaly:
-        console.print("  [red]⚠ CF anomaly detected[/red]")
+        canonical_print(console, "  [red]⚠ CF anomaly detected[/red]")
 
 
 @app.command("rib")
@@ -226,11 +228,11 @@ def show_rib(
                 "best_cf": result.best.accumulated_cf if result.best else None,
             }
             data.append(entry)
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     if not prefixes:
-        console.print("[dim]RIB is empty.[/dim]")
+        canonical_print(console, "[dim]RIB is empty.[/dim]")
         return
 
     table = Table(title="BGP8 RIB", box=None)
@@ -244,7 +246,7 @@ def show_rib(
         best_origin = f"AS{result.best.advertisement.origin_asn}" if result.best else "-"
         best_cf = str(result.best.accumulated_cf) if result.best else "-"
         table.add_row(p, str(sel.candidate_count(p)), best_origin, best_cf)
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("peers")
@@ -262,11 +264,11 @@ def show_peers(
                 "asn": peer.asn, "address": peer.address,
                 "is_ebgp": peer.is_ebgp, "description": peer.description,
             })
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     if not sel._peers:
-        console.print("[dim]No peers registered.[/dim]")
+        canonical_print(console, "[dim]No peers registered.[/dim]")
         return
 
     table = Table(title="BGP8 Peers", box=None)
@@ -282,7 +284,7 @@ def show_peers(
             "eBGP8" if peer.is_ebgp else "iBGP8",
             peer.description or "-",
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("status")
@@ -301,7 +303,7 @@ def show_status(
     }
 
     if as_json:
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     table = Table(title="BGP8 Selector Status", show_header=False, box=None)
@@ -312,7 +314,7 @@ def show_status(
     table.add_row("Peers", str(data["peers"]))
     table.add_row("Prefixes", str(data["prefixes"]))
     table.add_row("RIB size", str(data["rib_size"]))
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("demo")
@@ -371,21 +373,21 @@ def run_demo(
                     "accumulated_cf": res.best.accumulated_cf,
                 }
             data[pfx] = entry
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "local_asn": sel.local_asn,
             "peers": sel.peer_count,
             "prefixes": data,
         }, indent=2))
         return
 
-    console.print("[bold]BGP8 Path Selection Demo[/bold]")
-    console.print(f"  Local ASN: {sel.local_asn}")
-    console.print(f"  Peers: {sel.peer_count}")
-    console.print()
+    canonical_print(console, "[bold]BGP8 Path Selection Demo[/bold]")
+    canonical_print(console, f"  Local ASN: {sel.local_asn}")
+    canonical_print(console, f"  Peers: {sel.peer_count}")
+    canonical_print(console, )
     for pfx, res in results.items():
-        console.print(f"  [cyan]{pfx}[/cyan] — {len(res.candidates)} candidate(s)")
+        canonical_print(console, f"  [cyan]{pfx}[/cyan] — {len(res.candidates)} candidate(s)")
         if res.best:
             b = res.best
-            console.print(f"    [green]Best:[/green] AS{b.advertisement.origin_asn} via {list(b.advertisement.as_path)}, CF={b.accumulated_cf}")
-    console.print()
-    console.print("[green bold]Selection complete.[/green bold]")
+            canonical_print(console, f"    [green]Best:[/green] AS{b.advertisement.origin_asn} via {list(b.advertisement.as_path)}, CF={b.accumulated_cf}")
+    canonical_print(console, )
+    canonical_print(console, "[green bold]Selection complete.[/green bold]")

@@ -100,9 +100,9 @@ def resolve(
         typer.echo(json.dumps(vpc.to_dict() if vpc else None))
     else:
         if vpc:
-            typer.echo(f"{addr.full_notation} → VPC {vpc.vpc_id} ({vpc.customer})")
+            typer.echo(f"{str(addr)} → VPC {vpc.vpc_id} ({vpc.customer})")
         else:
-            typer.echo(f"{addr.full_notation} → no matching VPC")
+            typer.echo(f"{str(addr)} → no matching VPC")
 
 
 @app.command()
@@ -117,10 +117,10 @@ def check(
     d_addr = IPv8Address.parse(dst)
     ok = fabric.can_communicate(s, d_addr)
     if as_json:
-        typer.echo(json.dumps({"src": s.full_notation, "dst": d_addr.full_notation, "reachable": ok}))
+        typer.echo(json.dumps({"src": str(s), "dst": str(d_addr), "reachable": ok}))
     else:
         status = "reachable" if ok else "NOT reachable"
-        typer.echo(f"{s.full_notation} → {d_addr.full_notation}: {status}")
+        typer.echo(f"{str(s)} → {str(d_addr)}: {status}")
 
 
 @app.command()

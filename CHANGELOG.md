@@ -6,6 +6,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- draft-thain-ipv8-04 Section 3 says implementations MUST emit the canonical form on output; under
+  the -04 default several commands still printed -02 notations: `route simulate`, `bgp8`,
+  `xlate8lb`, `interop`, `rineprot`, `multizone`, and messages from validation, security, routing
+  and the UDP runner. They use `str()` of the address, which follows the revision, and the
+  commands whose -02 modules build address strings themselves pass their output through
+  `dump.canonical_text()`. A test runs the CLI under -04 and fails on any -02 notation.
+- The dashboard badge read an `asn_notation` field that `address_summary` never had (it showed
+  `undefined`); the summary now has `locator` and `display`, and the badge shows `display`.
+- The examples (`two_asn_demo.yaml`, `three_asn_mesh.yaml`, the demo scripts) are written as
+  locators; `address_examples.txt` lists the locator first.
+
 ### Added
 - Pseudowires per draft-thain-support8-00 Section 4.6 in `ipv8lab.pseudowire` (REQUIRED on a Zone
   Server, missing until now): the classic `xconnect` line and the IOS-XE form, the classic line
