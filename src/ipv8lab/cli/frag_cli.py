@@ -24,6 +24,8 @@ from ipv8lab.fragmentation import (
 )
 from ipv8lab.packet import IPv8Packet, header_size
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -41,7 +43,7 @@ def cmd_fragment(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = IPv8Packet(
@@ -53,7 +55,7 @@ def cmd_fragment(
     try:
         frags = fragment(pkt, mtu)
     except Exception as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
@@ -67,7 +69,7 @@ def cmd_fragment(
                 "mf": bool(f.flags & FLAG_MF),
                 "total_size": header_size() + len(f.payload),
             })
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "original_size": header_size() + payload_size,
             "mtu": mtu,
             "fragments": frag_list,
@@ -75,7 +77,7 @@ def cmd_fragment(
         }, indent=2))
         return
 
-    console.print(f"[bold]Fragmentation[/bold]: {header_size() + payload_size}B packet → MTU {mtu}")
+    canonical_print(console, f"[bold]Fragmentation[/bold]: {header_size() + payload_size}B packet → MTU {mtu}")
     table = Table(box=None)
     table.add_column("#", style="bold")
     table.add_column("Offset")
@@ -92,8 +94,8 @@ def cmd_fragment(
             f"{header_size() + len(f.payload)}B",
             "✓" if f.flags & FLAG_MF else "—",
         )
-    console.print(table)
-    console.print(f"\n[green]✓[/green] {len(frags)} fragments")
+    canonical_print(console, table)
+    canonical_print(console, f"\n[green]✓[/green] {len(frags)} fragments")
 
 
 @app.command("reassemble")
@@ -109,7 +111,7 @@ def cmd_reassemble(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     payload = bytes(range(256)) * (payload_size // 256) + bytes(range(payload_size % 256))
@@ -123,13 +125,13 @@ def cmd_reassemble(
         frags = fragment(pkt, mtu)
         result = fragment_and_reassemble(pkt, mtu)
     except Exception as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     ok = result.payload == pkt.payload
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "original_size": header_size() + payload_size,
             "mtu": mtu,
             "fragments": len(frags),
@@ -139,7 +141,7 @@ def cmd_reassemble(
         return
 
     status = "[green]✓ PASS[/green]" if ok else "[red]✗ FAIL[/red]"
-    console.print(f"[bold]Round-trip[/bold]: {header_size() + payload_size}B → {len(frags)} frags @ MTU {mtu} → {header_size() + len(result.payload)}B  {status}")
+    canonical_print(console, f"[bold]Round-trip[/bold]: {header_size() + payload_size}B → {len(frags)} frags @ MTU {mtu} → {header_size() + len(result.payload)}B  {status}")
 
 
 @app.command("info")
@@ -177,13 +179,13 @@ def cmd_info(
     }
 
     if as_json:
-        typer.echo(json.dumps(info, indent=2))
+        canonical_echo(json.dumps(info, indent=2))
         return
 
-    console.print("[bold]Fragmentation Info[/bold]")
+    canonical_print(console, "[bold]Fragmentation Info[/bold]")
     for k, v in info.items():
         label = k.replace("_", " ").title()
-        console.print(f"  {label}: {v}")
+        canonical_print(console, f"  {label}: {v}")
 
 
 @app.command("demo")
@@ -220,7 +222,7 @@ def cmd_demo(
         })
 
     if as_json:
-        typer.echo(json.dumps({"scenarios": results}, indent=2))
+        canonical_echo(json.dumps({"scenarios": results}, indent=2))
         return
 
     table = Table(title="Fragmentation Demo", box=None)
@@ -236,4 +238,4 @@ def cmd_demo(
             str(r["label"]), f"{r['payload_size']}B", str(r["mtu"]),
             str(r["fragments"]), match,
         )
-    console.print(table)
+    canonical_print(console, table)

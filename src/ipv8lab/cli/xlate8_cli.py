@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 
 import typer
+
+from ipv8lab import deprecation
 from rich.console import Console
 from rich.table import Table
 
@@ -15,7 +17,14 @@ from ipv8lab.address import IPv8Address
 from ipv8lab.dns_a8 import A8Record
 from ipv8lab.xlate8_flow import NorthSouthFlow
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("xlate8")
 console = Console()
 
 # Module-level flow engine state
@@ -48,14 +57,14 @@ def init_flow(
     _flow = NorthSouthFlow(zone_prefix=zone_prefix, external_asn=external_asn, clock=_clock)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "status": "initialized",
             "zone_prefix": zone_prefix,
             "external_asn": external_asn,
         }, indent=2))
         return
 
-    console.print(f"[green]✓[/green] XLATE8 flow engine initialized ({zone_prefix}, ASN {external_asn})")
+    canonical_print(console, f"[green]✓[/green] XLATE8 flow engine initialized ({zone_prefix}, ASN {external_asn})")
 
 
 @app.command("dns-add")
@@ -70,20 +79,20 @@ def dns_add(
     try:
         addr = IPv8Address.parse(address)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     record = A8Record(name=hostname, address=addr, ttl=ttl)
     flow.dns.add_record(record)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "hostname": hostname, "address": str(addr), "ttl": ttl,
             "dns_size": flow.dns.size,
         }, indent=2))
         return
 
-    console.print(f"[green]✓[/green] DNS8: {hostname} → {addr}")
+    canonical_print(console, f"[green]✓[/green] DNS8: {hostname} → {addr}")
 
 
 @app.command("dns-lookup")
@@ -97,18 +106,18 @@ def dns_lookup(
 
     if as_json:
         if record:
-            typer.echo(json.dumps({
+            canonical_echo(json.dumps({
                 "hostname": hostname, "address": str(record.address),
                 "ttl": record.ttl, "found": True,
             }, indent=2))
         else:
-            typer.echo(json.dumps({"hostname": hostname, "found": False}, indent=2))
+            canonical_echo(json.dumps({"hostname": hostname, "found": False}, indent=2))
         return
 
     if record:
-        console.print(f"[green]✓[/green] {hostname} → {record.address} (TTL {record.ttl})")
+        canonical_print(console, f"[green]✓[/green] {hostname} → {record.address} (TTL {record.ttl})")
     else:
-        console.print(f"[red]✗[/red] NXDOMAIN: {hostname}")
+        canonical_print(console, f"[red]✗[/red] NXDOMAIN: {hostname}")
 
 
 @app.command("egress")
@@ -125,7 +134,7 @@ def egress(
     try:
         src = IPv8Address.parse(internal_addr)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = flow.egress_flow(
@@ -136,18 +145,18 @@ def egress(
 
     if as_json:
         if pkt:
-            typer.echo(json.dumps({
+            canonical_echo(json.dumps({
                 "success": True, "hostname": hostname,
                 "translated_src": str(pkt.src), "dst": str(pkt.dst),
             }, indent=2))
         else:
-            typer.echo(json.dumps({"success": False, "hostname": hostname, "reason": "blocked"}, indent=2))
+            canonical_echo(json.dumps({"success": False, "hostname": hostname, "reason": "blocked"}, indent=2))
         return
 
     if pkt:
-        console.print(f"[green]✓[/green] Egress: {internal_addr} → {pkt.src} (translated), dst={pkt.dst}")
+        canonical_print(console, f"[green]✓[/green] Egress: {internal_addr} → {pkt.src} (translated), dst={pkt.dst}")
     else:
-        console.print(f"[red]✗[/red] Egress blocked for {hostname}")
+        canonical_print(console, f"[red]✗[/red] Egress blocked for {hostname}")
 
 
 @app.command("ingress")
@@ -163,25 +172,25 @@ def ingress(
         src = IPv8Address.parse(external_src)
         dst = IPv8Address.parse(external_dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = flow.ingress_flow(external_src=src, external_dst=dst, external_port=external_port)
 
     if as_json:
         if pkt:
-            typer.echo(json.dumps({
+            canonical_echo(json.dumps({
                 "success": True, "src": str(pkt.src),
                 "translated_dst": str(pkt.dst),
             }, indent=2))
         else:
-            typer.echo(json.dumps({"success": False, "reason": "no reverse entry"}, indent=2))
+            canonical_echo(json.dumps({"success": False, "reason": "no reverse entry"}, indent=2))
         return
 
     if pkt:
-        console.print(f"[green]✓[/green] Ingress: {external_dst} → {pkt.dst} (reverse-translated)")
+        canonical_print(console, f"[green]✓[/green] Ingress: {external_dst} → {pkt.dst} (reverse-translated)")
     else:
-        console.print(f"[red]✗[/red] Ingress blocked: no XLATE8 entry for {external_dst}")
+        canonical_print(console, f"[red]✗[/red] Ingress blocked: no XLATE8 entry for {external_dst}")
 
 
 @app.command("round-trip")
@@ -198,7 +207,7 @@ def round_trip(
     try:
         src = IPv8Address.parse(internal_addr)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     egress_pkt, ingress_pkt = flow.round_trip(
@@ -218,17 +227,17 @@ def round_trip(
         else:
             data["ingress"] = None
         data["success"] = egress_pkt is not None and ingress_pkt is not None
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     if egress_pkt and ingress_pkt:
-        console.print(f"[green]✓[/green] Round-trip OK: {internal_addr} ↔ {hostname}")
-        console.print(f"  Egress:  {egress_pkt.src} → {egress_pkt.dst}")
-        console.print(f"  Ingress: {ingress_pkt.src} → {ingress_pkt.dst}")
+        canonical_print(console, f"[green]✓[/green] Round-trip OK: {internal_addr} ↔ {hostname}")
+        canonical_print(console, f"  Egress:  {egress_pkt.src} → {egress_pkt.dst}")
+        canonical_print(console, f"  Ingress: {ingress_pkt.src} → {ingress_pkt.dst}")
     elif egress_pkt:
-        console.print(f"[yellow]![/yellow] Egress OK but ingress failed for {hostname}")
+        canonical_print(console, f"[yellow]![/yellow] Egress OK but ingress failed for {hostname}")
     else:
-        console.print(f"[red]✗[/red] Round-trip blocked for {hostname}")
+        canonical_print(console, f"[red]✗[/red] Round-trip blocked for {hostname}")
 
 
 @app.command("table")
@@ -240,7 +249,7 @@ def show_table(
     entries = flow.xlate_table.entries()
 
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {
                 "internal": e.internal_address, "external": e.external_address,
                 "protocol": e.protocol,
@@ -252,7 +261,7 @@ def show_table(
         return
 
     if not entries:
-        console.print("[dim]XLATE8 table is empty.[/dim]")
+        canonical_print(console, "[dim]XLATE8 table is empty.[/dim]")
         return
 
     table = Table(title="XLATE8 Table", box=None)
@@ -269,7 +278,7 @@ def show_table(
             str(e.protocol), str(e.internal_port), str(e.external_port),
             "[green]✓[/green]" if e.dns_validated else "[red]✗[/red]",
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("events")
@@ -284,14 +293,14 @@ def show_events(
         events = [e for e in events if e.direction == direction]
 
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {"step": e.step, "direction": e.direction, "success": e.success, "detail": e.detail}
             for e in events
         ], indent=2))
         return
 
     if not events:
-        console.print("[dim]No events recorded.[/dim]")
+        canonical_print(console, "[dim]No events recorded.[/dim]")
         return
 
     table = Table(title="XLATE8 Flow Events", box=None)
@@ -303,7 +312,7 @@ def show_events(
     for evt in events:
         status = "[green]✓[/green]" if evt.success else "[red]✗[/red]"
         table.add_row(evt.step, evt.direction, status, evt.detail)
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("status")
@@ -324,7 +333,7 @@ def show_status(
     }
 
     if as_json:
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     table = Table(title="XLATE8 Flow Status", show_header=False, box=None)
@@ -337,7 +346,7 @@ def show_status(
     table.add_row("Events", str(data["events"]))
     passed = "[green]Yes[/green]" if data["all_passed"] else f"[red]No ({data['failed']} failed)[/red]"
     table.add_row("All passed", passed)
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("demo")
@@ -366,7 +375,7 @@ def run_demo(
     eg3, ig3 = flow.round_trip(hostname="unknown.iv8", internal_addr=internal)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "trips": [
                 {"hostname": "web.example.iv8", "success": eg1 is not None and ig1 is not None},
                 {"hostname": "api.example.iv8", "success": eg2 is not None and ig2 is not None},
@@ -379,11 +388,11 @@ def run_demo(
         }, indent=2))
         return
 
-    console.print("[bold]XLATE8 Flow Demo[/bold]")
-    console.print()
+    canonical_print(console, "[bold]XLATE8 Flow Demo[/bold]")
+    canonical_print(console, )
     for evt in flow.events:
         icon = "[green]✓[/green]" if evt.success else "[red]✗[/red]"
-        console.print(f"  {icon} [{evt.direction}] {evt.step}: {evt.detail}")
-    console.print()
+        canonical_print(console, f"  {icon} [{evt.direction}] {evt.step}: {evt.detail}")
+    canonical_print(console, )
     passed = len(flow.events) - len(flow.failed_events)
-    console.print(f"[bold]{passed}/{len(flow.events)} steps passed[/bold]")
+    canonical_print(console, f"[bold]{passed}/{len(flow.events)} steps passed[/bold]")

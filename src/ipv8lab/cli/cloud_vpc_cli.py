@@ -9,10 +9,19 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
+
 from ipv8lab.address import IPv8Address
 from ipv8lab.cloud_vpc import CloudVPCFabric
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("vpc")
 
 _fabric: CloudVPCFabric | None = None
 
@@ -34,9 +43,9 @@ def init(
     _fabric = CloudVPCFabric(provider_asn=asn)
     d = _fabric.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Cloud VPC fabric initialised (ASN {asn})")
+        canonical_echo(f"Cloud VPC fabric initialised (ASN {asn})")
 
 
 @app.command(name="create")
@@ -50,9 +59,9 @@ def create_vpc(
     fabric = _get_fabric()
     vpc = fabric.create_vpc(vpc_id=vpc_id, customer=customer, cidr=cidr)
     if as_json:
-        typer.echo(json.dumps(vpc.to_dict()))
+        canonical_echo(json.dumps(vpc.to_dict()))
     else:
-        typer.echo(f"VPC {vpc_id}: zone_prefix={vpc.zone_prefix_str} cidr={cidr}")
+        canonical_echo(f"VPC {vpc_id}: zone_prefix={vpc.zone_prefix_str} cidr={cidr}")
 
 
 @app.command(name="list")
@@ -63,13 +72,13 @@ def list_vpcs(
     fabric = _get_fabric()
     vpcs = fabric.list_vpcs()
     if as_json:
-        typer.echo(json.dumps([v.to_dict() for v in vpcs]))
+        canonical_echo(json.dumps([v.to_dict() for v in vpcs]))
     else:
         if not vpcs:
-            typer.echo("No VPCs.")
+            canonical_echo("No VPCs.")
         else:
             for v in vpcs:
-                typer.echo(f"  {v.vpc_id:<15} {v.zone_prefix_str:<15} {v.customer}")
+                canonical_echo(f"  {v.vpc_id:<15} {v.zone_prefix_str:<15} {v.customer}")
 
 
 @app.command()
@@ -82,9 +91,9 @@ def peer(
     fabric = _get_fabric()
     p = fabric.create_peering(vpc_a, vpc_b)
     if as_json:
-        typer.echo(json.dumps(p.to_dict()))
+        canonical_echo(json.dumps(p.to_dict()))
     else:
-        typer.echo(f"Peering: {vpc_a} ↔ {vpc_b}")
+        canonical_echo(f"Peering: {vpc_a} ↔ {vpc_b}")
 
 
 @app.command()
@@ -97,12 +106,12 @@ def resolve(
     addr = IPv8Address.parse(address)
     vpc = fabric.resolve_vpc(addr)
     if as_json:
-        typer.echo(json.dumps(vpc.to_dict() if vpc else None))
+        canonical_echo(json.dumps(vpc.to_dict() if vpc else None))
     else:
         if vpc:
-            typer.echo(f"{str(addr)} → VPC {vpc.vpc_id} ({vpc.customer})")
+            canonical_echo(f"{str(addr)} → VPC {vpc.vpc_id} ({vpc.customer})")
         else:
-            typer.echo(f"{str(addr)} → no matching VPC")
+            canonical_echo(f"{str(addr)} → no matching VPC")
 
 
 @app.command()
@@ -117,10 +126,10 @@ def check(
     d_addr = IPv8Address.parse(dst)
     ok = fabric.can_communicate(s, d_addr)
     if as_json:
-        typer.echo(json.dumps({"src": str(s), "dst": str(d_addr), "reachable": ok}))
+        canonical_echo(json.dumps({"src": str(s), "dst": str(d_addr), "reachable": ok}))
     else:
         status = "reachable" if ok else "NOT reachable"
-        typer.echo(f"{str(s)} → {str(d_addr)}: {status}")
+        canonical_echo(f"{str(s)} → {str(d_addr)}: {status}")
 
 
 @app.command()
@@ -131,13 +140,13 @@ def validate(
     fabric = _get_fabric()
     issues = fabric.validate_no_overlap()
     if as_json:
-        typer.echo(json.dumps({"issues": issues, "ok": len(issues) == 0}))
+        canonical_echo(json.dumps({"issues": issues, "ok": len(issues) == 0}))
     else:
         if not issues:
-            typer.echo("OK — no zone prefix overlap")
+            canonical_echo("OK — no zone prefix overlap")
         else:
             for issue in issues:
-                typer.echo(f"  OVERLAP: {issue}")
+                canonical_echo(f"  OVERLAP: {issue}")
 
 
 @app.command()
@@ -148,8 +157,8 @@ def status(
     fabric = _get_fabric()
     d = fabric.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"ASN:      {d['provider_asn']}")
-        typer.echo(f"VPCs:     {d['vpc_count']}")
-        typer.echo(f"Peerings: {d['peering_count']}")
+        canonical_echo(f"ASN:      {d['provider_asn']}")
+        canonical_echo(f"VPCs:     {d['vpc_count']}")
+        canonical_echo(f"Peerings: {d['peering_count']}")

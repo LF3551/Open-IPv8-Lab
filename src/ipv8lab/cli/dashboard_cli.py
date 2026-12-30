@@ -11,6 +11,8 @@ from rich.console import Console
 from ipv8lab.dashboard import run_dashboard
 from ipv8lab.simulator import NetworkSimulator
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -24,9 +26,9 @@ def serve(
     """Start the web dashboard for a network simulation."""
     path = Path(config)
     if not path.exists():
-        console.print(f"[red]Error:[/red] Config not found: {config}")
+        canonical_print(console, f"[red]Error:[/red] Config not found: {config}")
         raise typer.Exit(1)
 
     sim = NetworkSimulator.load_config(path)
-    console.print(f"[bold green]Loaded:[/bold green] {len(sim.nodes)} nodes")
+    canonical_print(console, f"[bold green]Loaded:[/bold green] {len(sim.nodes)} nodes")
     run_dashboard(sim, host=host, port=port)

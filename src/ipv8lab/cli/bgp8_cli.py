@@ -9,6 +9,10 @@ import json
 from typing import Optional
 
 import typer
+
+from ipv8lab.errors import IPv8LabError
+
+from ipv8lab import deprecation
 from rich.console import Console
 from rich.table import Table
 
@@ -19,6 +23,83 @@ from ipv8lab.cost_factor import CFComponents
 from ipv8lab.cli._output import canonical_echo, canonical_print
 
 app = typer.Typer(no_args_is_help=True)
+
+_LEGACY = {"init", "add-peer", "advertise", "withdraw", "select", "rib", "peers", "status", "demo"}
+
+
+@app.callback()
+def _draft04_notice(ctx: typer.Context) -> None:
+    if ctx.invoked_subcommand in _LEGACY:
+        deprecation.cli_notice_if_04("bgp8")
+
+
+@app.command("encode")
+def cmd_encode(
+    prefix: str = typer.Argument(help="An IPv8 prefix <RN>-<LA>/len, e.g. 1115169-10.10.8.0/24."),
+    form: str = typer.Option("vpnv4", "--form", help="native (AFI 8888), vpnv4 (the default) or community."),
+    next_hop: str = typer.Option("192.0.2.1", "--next-hop", help="IPv4 next hop (native form)."),
+    label: int = typer.Option(16, "--label", help="MPLS label (VPNv4 form)."),
+    json_output: bool = typer.Option(False, "--json", help="Output as JSON."),
+) -> None:
+    """Encode a route in one of the three BGP8 forms (routing-protocols-00 Section 3.2)."""
+    import ipaddress
+
+    from ipv8lab import bgp8 as b8
+    from ipv8lab import locator
+
+    rn_text, _, la_text = prefix.partition("-")
+    try:
+        p = b8.Prefix8(locator.parse_rn(rn_text), ipaddress.IPv4Network(la_text))
+    except (ValueError, IPv8LabError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    if form == "native":
+        data = b8.mp_reach_nlri8(int(ipaddress.IPv4Address(next_hop)), [p])
+        what = "MP_REACH_NLRI, AFI 8888 / SAFI 1"
+    elif form == "vpnv4":
+        data = b8.vpnv4_encode(p, label)
+        what = f"VPNv4 NLRI, RD and RT {locator.render_rn(p.rn)}:65535, label {label}"
+    elif form == "community":
+        if locator.route_space(p.rn) is not locator.RouteSpace.PUBLIC:
+            raise typer.BadParameter("The community form carries public Route Numbers only")
+        data = bytes([p.la.prefixlen]) + p.la.network_address.packed[: (p.la.prefixlen + 7) // 8]
+        data += b8.large_community_attribute(p.rn)
+        what = f"IPv4 NLRI + large community 4288888888:8:{p.rn}"
+    else:
+        raise typer.BadParameter("--form is native, vpnv4 or community")
+    if json_output:
+        typer.echo(json.dumps({"prefix": str(p), "form": form, "encoding": what, "hex": data.hex()}))
+        return
+    typer.echo(f"{p}  {what}")
+    typer.echo(data.hex())
+
+
+@app.command("rov")
+def cmd_rov(
+    prefix: str = typer.Argument(help="An IPv8 prefix <RN>-<LA>/len."),
+    origin_as: int = typer.Argument(help="The origin AS of the route."),
+    roa: list[str] = typer.Option([], "--roa", help="A ROA as <RN>-<LA>/len,maxLength,AS (repeatable)."),
+) -> None:
+    """RFC 6811 origin validation of an IPv8 prefix (routing-protocols-00 Section 3.6)."""
+    import ipaddress
+
+    from ipv8lab import bgp8 as b8
+    from ipv8lab import locator
+
+    def prefix8(text: str) -> b8.Prefix8:
+        rn_text, _, la_text = text.partition("-")
+        try:
+            return b8.Prefix8(locator.parse_rn(rn_text), ipaddress.IPv4Network(la_text))
+        except (ValueError, IPv8LabError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+
+    roas = []
+    for text in roa:
+        parts = text.split(",")
+        if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+            raise typer.BadParameter(f"A ROA is <RN>-<LA>/len,maxLength,AS: {text!r}")
+        roas.append(b8.ROA(prefix8(parts[0]), int(parts[1]), int(parts[2])))
+    validity = b8.validate_origin(prefix8(prefix), origin_as, roas)
+    typer.echo(f"{prefix8(prefix)} from AS{origin_as}: {validity.value}")
 console = Console()
 
 # Module-level selector state
@@ -112,7 +193,7 @@ def advertise(
                 stability=stability, capacity=capacity, economic=economic,
                 geographic=geographic,
             )
-        except ValueError as exc:
+        except (ValueError, IPv8LabError) as exc:
             canonical_print(console, f"[red]Error:[/red] {exc}")
             raise typer.Exit(1)
 

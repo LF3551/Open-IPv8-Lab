@@ -20,6 +20,8 @@ from ipv8lab.route_space_protection import (
     SessionKind,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -27,7 +29,7 @@ def _rn(text: str) -> int:
     try:
         return locator.parse_rn(text.strip())
     except IPv8LabError as exc:
-        typer.echo(f"Error: {exc}")
+        canonical_echo(f"Error: {exc}")
         raise typer.Exit(1)
 
 
@@ -39,12 +41,12 @@ def _session(name: str, kind: SessionKind, rine_peer: bool, agreed: Optional[lis
 
 def _emit(subject: str, decision: Decision, as_json: bool, **extra: object) -> None:
     if as_json:
-        typer.echo(json.dumps({"subject": subject, **extra, **decision.to_dict()}))
+        canonical_echo(json.dumps({"subject": subject, **extra, **decision.to_dict()}))
         return
-    typer.echo(f"{decision.action.value.upper()}: {subject}")
-    typer.echo(f"  {decision.reason}" + (f" (Section {decision.rule})" if decision.rule else ""))
+    canonical_echo(f"{decision.action.value.upper()}: {subject}")
+    canonical_echo(f"  {decision.reason}" + (f" (Section {decision.rule})" if decision.rule else ""))
     if decision.alert:
-        typer.echo(f"  NetLog8 {decision.alert.severity} at {decision.alert.where}")
+        canonical_echo(f"  NetLog8 {decision.alert.severity} at {decision.alert.where}")
 
 
 KIND_HELP = "Session kind: ibgp8 (within the operator) or ebgp8 (inter-AS)."
@@ -112,7 +114,7 @@ def egress(
     try:
         src, dst = locator.parse_locator(source), locator.parse_locator(destination)
     except IPv8LabError as exc:
-        typer.echo(f"Error: {exc}")
+        canonical_echo(f"Error: {exc}")
         raise typer.Exit(1)
     iface = Interface(
         interface, outside=outside, public_address=public_address, allow_private=allow_private
@@ -153,16 +155,16 @@ def xlate(
         value, _session(session, SessionKind.EBGP8, False, agreed)
     )
     if as_json:
-        typer.echo(
+        canonical_echo(
             json.dumps(
                 {"source_rn": locator.render_rn(value), "session": session, "translate": needed}
             )
         )
         return
     if needed:
-        typer.echo(
+        canonical_echo(
             f"TRANSLATE: private Source RN {locator.render_rn(value)} is not agreed on {session}"
         )
-        typer.echo("  XLATE8 8-to-8 to the Zone Server's own public RN (Section 10.3)")
+        canonical_echo("  XLATE8 8-to-8 to the Zone Server's own public RN (Section 10.3)")
     else:
-        typer.echo(f"NO TRANSLATION: Source RN {locator.render_rn(value)} may be sent on {session}")
+        canonical_echo(f"NO TRANSLATION: Source RN {locator.render_rn(value)} may be sent on {session}")

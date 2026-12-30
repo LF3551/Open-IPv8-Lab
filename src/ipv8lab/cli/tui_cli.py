@@ -15,6 +15,8 @@ from ipv8lab.tui_dashboard import (
     build_demo_data,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -44,7 +46,7 @@ def cmd_demo(
     data = build_demo_data()
 
     if as_json:
-        typer.echo(json.dumps(data.to_dict(), indent=2))
+        canonical_echo(json.dumps(data.to_dict(), indent=2))
         return
 
     from rich.console import Console
@@ -91,7 +93,7 @@ def cmd_panels(
     ]
 
     if as_json:
-        typer.echo(json.dumps({"panels": panels}, indent=2))
+        canonical_echo(json.dumps({"panels": panels}, indent=2))
         return
 
     from rich.console import Console
@@ -109,7 +111,7 @@ def cmd_snapshot(
     data = build_demo_data()
 
     if as_json:
-        typer.echo(json.dumps(data.to_dict(), indent=2))
+        canonical_echo(json.dumps(data.to_dict(), indent=2))
         return
 
     from rich.console import Console

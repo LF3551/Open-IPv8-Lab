@@ -21,6 +21,8 @@ from ipv8lab.arp8_version import (
     has_asn_attribution,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -56,17 +58,17 @@ def discover(
     """Simulate dual ARP8/ARP4 probe toward a neighbor (Section 2.2)."""
     outcome = _cache.discover_neighbor(target, responds_arp8=ipv8_capable, mac_address=mac)
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "target": outcome.target_ip,
             "probe_result": outcome.probe_result.value,
             "capability": outcome.capability.value,
             "mac": outcome.mac_address,
         }))
     else:
-        typer.echo(f"Target:     {outcome.target_ip}")
-        typer.echo(f"Probe:      {outcome.probe_result.value}")
-        typer.echo(f"Capability: {outcome.capability.value}")
-        typer.echo(f"MAC:        {outcome.mac_address}")
+        canonical_echo(f"Target:     {outcome.target_ip}")
+        canonical_echo(f"Probe:      {outcome.probe_result.value}")
+        canonical_echo(f"Capability: {outcome.capability.value}")
+        canonical_echo(f"MAC:        {outcome.mac_address}")
 
 
 @app.command()
@@ -82,13 +84,13 @@ def select(
     frame = VersionSelector.select(src, dst, cap)
     d = _frame_dict(frame)
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"IP version: {frame.ip_version}")
-        typer.echo(f"Src on wire: {frame.src}")
-        typer.echo(f"Dst on wire: {frame.dst}")
-        typer.echo(f"Downgraded:  {frame.downgraded}")
-        typer.echo(f"ASN attrib:  {has_asn_attribution(frame)}")
+        canonical_echo(f"IP version: {frame.ip_version}")
+        canonical_echo(f"Src on wire: {frame.src}")
+        canonical_echo(f"Dst on wire: {frame.dst}")
+        canonical_echo(f"Downgraded:  {frame.downgraded}")
+        canonical_echo(f"ASN attrib:  {has_asn_attribution(frame)}")
 
 
 @app.command()
@@ -98,7 +100,7 @@ def cache(
     """Show ARP8 cache with capabilities."""
     entries = _cache.all_entries()
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {
                 "ip": e.ipv8_address,
                 "mac": e.mac_address,
@@ -108,10 +110,10 @@ def cache(
         ]))
     else:
         if not entries:
-            typer.echo("ARP8 cache is empty.")
+            canonical_echo("ARP8 cache is empty.")
             return
         for e in entries:
-            typer.echo(f"{e.ipv8_address}  {e.mac_address}  {e.capability.value}")
+            canonical_echo(f"{e.ipv8_address}  {e.mac_address}  {e.capability.value}")
 
 
 @app.command()
@@ -143,15 +145,15 @@ def simulate(
         **_frame_dict(decision.frame),
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Interface:   {decision.outgoing_interface}")
-        typer.echo(f"IP version:  {decision.frame.ip_version}")
-        typer.echo(f"Src on wire: {decision.frame.src}")
-        typer.echo(f"Dst on wire: {decision.frame.dst}")
-        typer.echo(f"Downgraded:  {decision.frame.downgraded}")
-        typer.echo(f"XLATE8:      {decision.xlate8_needed}")
-        typer.echo(f"ASN attrib:  {has_asn_attribution(decision.frame)}")
+        canonical_echo(f"Interface:   {decision.outgoing_interface}")
+        canonical_echo(f"IP version:  {decision.frame.ip_version}")
+        canonical_echo(f"Src on wire: {decision.frame.src}")
+        canonical_echo(f"Dst on wire: {decision.frame.dst}")
+        canonical_echo(f"Downgraded:  {decision.frame.downgraded}")
+        canonical_echo(f"XLATE8:      {decision.xlate8_needed}")
+        canonical_echo(f"ASN attrib:  {has_asn_attribution(decision.frame)}")
 
 
 @app.command()
@@ -171,12 +173,12 @@ def status(
         "transition_properties": TRANSITION_PROPERTIES,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Cache size:       {_cache.size}")
-        typer.echo(f"IPv8 neighbors:   {ipv8_count}")
-        typer.echo(f"IPv4-only:        {ipv4_count}")
-        typer.echo(f"Router ifaces:    {len(ifaces)}")
-        typer.echo("--- Transition properties (Section 2.6) ---")
+        canonical_echo(f"Cache size:       {_cache.size}")
+        canonical_echo(f"IPv8 neighbors:   {ipv8_count}")
+        canonical_echo(f"IPv4-only:        {ipv4_count}")
+        canonical_echo(f"Router ifaces:    {len(ifaces)}")
+        canonical_echo("--- Transition properties (Section 2.6) ---")
         for p in TRANSITION_PROPERTIES:
-            typer.echo(f"  • {p}")
+            canonical_echo(f"  • {p}")

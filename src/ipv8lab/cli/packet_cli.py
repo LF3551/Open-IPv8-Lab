@@ -18,6 +18,8 @@ from ipv8lab.dump import hexdump, packet_summary
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.packet import IPv8Packet
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -38,7 +40,7 @@ def build_packet(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if resolve(draft) is Draft.D04:
@@ -51,7 +53,7 @@ def build_packet(
     if as_json:
         info = packet_summary(pkt)
         info["total_size"] = len(raw)
-        console.print(json.dumps(info, indent=2))
+        canonical_print(console, json.dumps(info, indent=2))
     else:
         table = Table(show_header=False, box=None, pad_edge=False)
         table.add_column(style="bold cyan", min_width=20)
@@ -61,11 +63,11 @@ def build_packet(
         table.add_row("Payload length", f"{len(pkt.payload)} bytes")
         table.add_row("Total size", f"{len(raw)} bytes")
         table.add_row("Checksum", f"0x{pkt.checksum:08X}")
-        console.print(table)
+        canonical_print(console, table)
 
     if output:
         Path(output).write_bytes(raw)
-        console.print(f"[green]Written to {output}[/green]")
+        canonical_print(console, f"[green]Written to {output}[/green]")
 
 
 def _split(addr: IPv8Address) -> tuple[int, int]:
@@ -108,7 +110,7 @@ def _print_view_04(view: dict) -> None:
     table.add_row("IPv4 checksum", view["ipv4_checksum"])
     table.add_row("Payload length", f"{view['payload_length']} bytes")
     table.add_row("Total size", f"{view['total_size']} bytes")
-    console.print(table)
+    canonical_print(console, table)
 
 
 def _build_04(
@@ -118,15 +120,15 @@ def _build_04(
         raw = shim.build(_split(src), _split(dst), payload, ttl=ttl, protocol=protocol)
         view = _packet_view_04(shim.receive(raw))
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
     if as_json:
-        console.print(json.dumps(view, indent=2))
+        canonical_print(console, json.dumps(view, indent=2))
     else:
         _print_view_04(view)
     if output:
         Path(output).write_bytes(raw)
-        console.print(f"[green]Written to {output}[/green]")
+        canonical_print(console, f"[green]Written to {output}[/green]")
 
 
 @app.command("parse")
@@ -138,7 +140,7 @@ def parse_packet(
     """Parse an IPv8 packet from a binary file (-02 Lab header, or the -04 shim with --draft 04)."""
     path = Path(file)
     if not path.exists():
-        console.print(f"[red]Error:[/red] File not found: {file}")
+        canonical_print(console, f"[red]Error:[/red] File not found: {file}")
         raise typer.Exit(1)
 
     raw = path.read_bytes()
@@ -146,13 +148,13 @@ def parse_packet(
         try:
             view = _packet_view_04(shim.receive(raw))
         except shim.PacketDropped as exc:
-            console.print(f"[yellow]Dropped:[/yellow] {exc}")
+            canonical_print(console, f"[yellow]Dropped:[/yellow] {exc}")
             raise typer.Exit(2)
         except IPv8LabError as exc:
-            console.print(f"[red]Error:[/red] {exc}")
+            canonical_print(console, f"[red]Error:[/red] {exc}")
             raise typer.Exit(1)
         if as_json:
-            console.print(json.dumps(view, indent=2))
+            canonical_print(console, json.dumps(view, indent=2))
         else:
             _print_view_04(view)
         return
@@ -160,11 +162,11 @@ def parse_packet(
     try:
         pkt = IPv8Packet.from_bytes(raw)
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
-        console.print(json.dumps(packet_summary(pkt), indent=2))
+        canonical_print(console, json.dumps(packet_summary(pkt), indent=2))
         return
 
     table = Table(show_header=False, box=None, pad_edge=False)
@@ -179,7 +181,7 @@ def parse_packet(
     table.add_row("Payload length", f"{len(pkt.payload)} bytes")
     table.add_row("Checksum", f"0x{pkt.checksum:08X}")
     table.add_row("Payload", pkt.payload.decode(errors="replace"))
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("dump")
@@ -189,10 +191,10 @@ def dump_packet(
     """Hex dump of a binary IPv8 Lab packet file."""
     path = Path(file)
     if not path.exists():
-        console.print(f"[red]Error:[/red] File not found: {file}")
+        canonical_print(console, f"[red]Error:[/red] File not found: {file}")
         raise typer.Exit(1)
 
     raw = path.read_bytes()
-    console.print(f"[bold]File:[/bold] {file}  ({len(raw)} bytes)")
-    console.print()
-    console.print(hexdump(raw))
+    canonical_print(console, f"[bold]File:[/bold] {file}  ({len(raw)} bytes)")
+    canonical_print(console, )
+    canonical_print(console, hexdump(raw))

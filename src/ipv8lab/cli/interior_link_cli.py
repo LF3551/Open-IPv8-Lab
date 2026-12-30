@@ -19,6 +19,8 @@ from ipv8lab.interior_link import (
     validate_interior_link,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -36,7 +38,7 @@ def generate(
     """Generate interior link /31 pairs for an ASN."""
     links = make_interior_links(asn, count)
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {
                 "link_id": lk.link_id,
                 "label": lk.label,
@@ -47,7 +49,7 @@ def generate(
         ]))
     else:
         for lk in links:
-            typer.echo(f"Link {lk.link_id}: {str(lk.side_a)} ↔ {str(lk.side_b)}")
+            canonical_echo(f"Link {lk.link_id}: {str(lk.side_a)} ↔ {str(lk.side_b)}")
 
 
 @app.command(name="validate")
@@ -61,14 +63,14 @@ def validate_cmd(
     is_il = is_interior_link_address(addr)
     d = {"address": address, "is_interior_link": is_il, "violations": violations}
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"{address}: {'interior link' if is_il else 'not interior link'}")
+        canonical_echo(f"{address}: {'interior link' if is_il else 'not interior link'}")
         if violations:
             for v in violations:
-                typer.echo(f"  VIOLATION: {v}")
+                canonical_echo(f"  VIOLATION: {v}")
         elif is_il:
-            typer.echo("  OK — valid interior link address")
+            canonical_echo("  OK — valid interior link address")
 
 
 @app.command()
@@ -81,12 +83,12 @@ def check(
     violation = check_interior_link_egress(addr)
     d = {"address": address, "egress_violation": violation}
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
         if violation:
-            typer.echo(f"BLOCKED: {violation}")
+            canonical_echo(f"BLOCKED: {violation}")
         else:
-            typer.echo(f"{address}: not an interior link — egress OK")
+            canonical_echo(f"{address}: not an interior link — egress OK")
 
 
 @app.command()
@@ -104,9 +106,9 @@ def summary(
         "convention": s.convention,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"ASN:        {s.asn} ({s.asn_prefix})")
-        typer.echo(f"Range:      {s.address_range}")
-        typer.echo(f"Max links:  {s.max_links:,}")
-        typer.echo(f"Convention: {s.convention}")
+        canonical_echo(f"ASN:        {s.asn} ({s.asn_prefix})")
+        canonical_echo(f"Range:      {s.address_range}")
+        canonical_echo(f"Max links:  {s.max_links:,}")
+        canonical_echo(f"Convention: {s.convention}")

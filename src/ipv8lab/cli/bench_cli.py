@@ -11,6 +11,8 @@ from rich.table import Table
 
 from ipv8lab.benchmark import run_all
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -34,7 +36,7 @@ def run_benchmarks(
             }
             for r in results
         ]
-        console.print(json.dumps(items, indent=2))
+        canonical_print(console, json.dumps(items, indent=2))
         return
 
     table = Table(title=f"IPv8 Lab Benchmarks ({iterations} iterations)")
@@ -50,4 +52,4 @@ def run_benchmarks(
             f"{r.us_per_op:.2f}",
             f"{r.ops_per_second:,.0f}",
         )
-    console.print(table)
+    canonical_print(console, table)

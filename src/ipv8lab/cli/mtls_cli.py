@@ -26,6 +26,8 @@ from ipv8lab.mtls import (
     perform_mtls_handshake,
 )
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -64,7 +66,7 @@ def init_ca(
     )
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "ca_name": ca_name,
             "zone_name": zone_name,
             "validity_days": validity_days,
@@ -83,7 +85,7 @@ def init_ca(
     table.add_row("Server fingerprint", server_cert.fingerprint()[:32] + "...")
     table.add_row("Validity", f"{validity_days} days")
     table.add_row("Status", "[green]Active[/green]")
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("issue")
@@ -110,7 +112,7 @@ def issue_cert(
         )
 
     if as_json:
-        typer.echo(json.dumps(cert.to_dict(), indent=2))
+        canonical_echo(json.dumps(cert.to_dict(), indent=2))
         return
 
     table = Table(title=f"Certificate Issued — {device}", show_header=False, box=None)
@@ -122,7 +124,7 @@ def issue_cert(
     table.add_row("Issuer", cert.issuer)
     table.add_row("Fingerprint", cert.fingerprint()[:32] + "...")
     table.add_row("Validity", f"{validity_days} days")
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("verify")
@@ -137,7 +139,7 @@ def verify_cert(
     result = ca.verify_certificate(cert, now=now)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "subject": device,
             "valid": result.valid,
             "reason": result.reason,
@@ -146,9 +148,9 @@ def verify_cert(
         return
 
     if result.valid:
-        console.print(f"[green]VALID[/green] — {device} (serial #{cert.serial_number})")
+        canonical_print(console, f"[green]VALID[/green] — {device} (serial #{cert.serial_number})")
     else:
-        console.print(f"[red]INVALID[/red] — {device}: {result.reason}")
+        canonical_print(console, f"[red]INVALID[/red] — {device}: {result.reason}")
 
 
 @app.command("handshake")
@@ -183,20 +185,20 @@ def do_handshake(
                 "description": result.alert.description.name,
                 "message": result.alert.message,
             }
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     if result.established:
-        console.print("[green]mTLS handshake successful[/green]")
-        console.print(f"  Client: {result.client_subject}")
-        console.print(f"  Server: {result.server_subject}")
-        console.print(f"  Cipher: {result.cipher}")
-        console.print(f"  Session key: {result.session_key.hex()[:32]}...")
+        canonical_print(console, "[green]mTLS handshake successful[/green]")
+        canonical_print(console, f"  Client: {result.client_subject}")
+        canonical_print(console, f"  Server: {result.server_subject}")
+        canonical_print(console, f"  Cipher: {result.cipher}")
+        canonical_print(console, f"  Session key: {result.session_key.hex()[:32]}...")
     else:
-        console.print("[red]mTLS handshake FAILED[/red]")
+        canonical_print(console, "[red]mTLS handshake FAILED[/red]")
         if result.alert:
-            console.print(f"  Alert: {result.alert.description.name}")
-            console.print(f"  Reason: {result.alert.message}")
+            canonical_print(console, f"  Alert: {result.alert.description.name}")
+            canonical_print(console, f"  Reason: {result.alert.message}")
 
 
 @app.command("encrypt")
@@ -220,7 +222,7 @@ def encrypt_message(
         now=now,
     )
     if not result.established:
-        console.print("[red]Handshake failed — cannot encrypt.[/red]")
+        canonical_print(console, "[red]Handshake failed — cannot encrypt.[/red]")
         raise typer.Exit(1)
 
     # Create session for encryption
@@ -228,7 +230,7 @@ def encrypt_message(
     encrypted = session.encrypt(message.encode())
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "plaintext": message,
             "nonce": encrypted.nonce.hex(),
             "ciphertext": encrypted.ciphertext.hex(),
@@ -237,10 +239,10 @@ def encrypt_message(
         }, indent=2))
         return
 
-    console.print(f"[bold]Plaintext:[/bold]  {message}")
-    console.print(f"[bold]Nonce:[/bold]      {encrypted.nonce.hex()}")
-    console.print(f"[bold]Ciphertext:[/bold] {encrypted.ciphertext.hex()}")
-    console.print(f"[bold]MAC:[/bold]        {encrypted.mac.hex()[:32]}...")
+    canonical_print(console, f"[bold]Plaintext:[/bold]  {message}")
+    canonical_print(console, f"[bold]Nonce:[/bold]      {encrypted.nonce.hex()}")
+    canonical_print(console, f"[bold]Ciphertext:[/bold] {encrypted.ciphertext.hex()}")
+    canonical_print(console, f"[bold]MAC:[/bold]        {encrypted.mac.hex()[:32]}...")
 
 
 @app.command("status")
@@ -251,7 +253,7 @@ def show_status(
     ca, mtls_server, _ = _ensure_setup()
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "ca_name": ca.name,
             "issued_certificates": ca.issued_count,
             "revoked_certificates": len(ca.revoked_serials),
@@ -270,7 +272,7 @@ def show_status(
     table.add_row("Active sessions", str(mtls_server.active_session_count))
     table.add_row("Authenticated", str(sorted(mtls_server.authenticated_clients)))
     table.add_row("Server", mtls_server.server_certificate.subject)
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("revoke")
@@ -283,16 +285,16 @@ def revoke(
     success = ca.revoke_certificate(serial)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "serial": serial,
             "revoked": success,
         }, indent=2))
         return
 
     if success:
-        console.print(f"[green]✓[/green] Certificate #{serial} revoked.")
+        canonical_print(console, f"[green]✓[/green] Certificate #{serial} revoked.")
     else:
-        console.print(f"[red]✗[/red] Certificate #{serial} not found.")
+        canonical_print(console, f"[red]✗[/red] Certificate #{serial} not found.")
 
 
 def _build_session(

@@ -9,13 +9,22 @@ import json
 
 import typer
 
+from ipv8lab import deprecation
+
 from ipv8lab.xlate8_lb import (
     EvenOddLB,
     LBStrategy,
     make_a8_pair,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("xlate8lb")
 
 _lb: EvenOddLB | None = None
 
@@ -41,10 +50,10 @@ def init(
     _lb = EvenOddLB(pair=pair, strategy=LBStrategy(strategy))
     d = _lb.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"LB initialised: even={str(pair.even)} odd={str(pair.odd)}")
-        typer.echo(f"Strategy: {strategy}")
+        canonical_echo(f"LB initialised: even={str(pair.even)} odd={str(pair.odd)}")
+        canonical_echo(f"Strategy: {strategy}")
 
 
 @app.command()
@@ -64,9 +73,9 @@ def connect(
         "seq": conn.seq,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"→ {str(conn.selected)} ({conn.parity.value}) seq={conn.seq}")
+        canonical_echo(f"→ {str(conn.selected)} ({conn.parity.value}) seq={conn.seq}")
 
 
 @app.command()
@@ -84,12 +93,12 @@ def simulate(
         for c in conns
     ]
     if as_json:
-        typer.echo(json.dumps({"connections": data, "stats": lb.stats}))
+        canonical_echo(json.dumps({"connections": data, "stats": lb.stats}))
     else:
         for c in conns:
-            typer.echo(f"  [{c.seq}] → {str(c.selected)} ({c.parity.value})")
+            canonical_echo(f"  [{c.seq}] → {str(c.selected)} ({c.parity.value})")
         s = lb.stats
-        typer.echo(f"Total: {s['total']}  Even: {s['even']}  Odd: {s['odd']}")
+        canonical_echo(f"Total: {s['total']}  Even: {s['even']}  Odd: {s['odd']}")
 
 
 @app.command()
@@ -100,9 +109,9 @@ def stats(
     lb = _get_lb()
     d = lb.stats
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Total: {d['total']}  Even: {d['even']}  Odd: {d['odd']}")
+        canonical_echo(f"Total: {d['total']}  Even: {d['even']}  Odd: {d['odd']}")
 
 
 @app.command()
@@ -113,10 +122,10 @@ def status(
     lb = _get_lb()
     d = lb.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Strategy: {lb.strategy.value}")
-        typer.echo(f"Even:     {str(lb.pair.even)}")
-        typer.echo(f"Odd:      {str(lb.pair.odd)}")
+        canonical_echo(f"Strategy: {lb.strategy.value}")
+        canonical_echo(f"Even:     {str(lb.pair.even)}")
+        canonical_echo(f"Odd:      {str(lb.pair.odd)}")
         s = lb.stats
-        typer.echo(f"Conns:    {s['total']} (even={s['even']}, odd={s['odd']})")
+        canonical_echo(f"Conns:    {s['total']} (even={s['even']}, odd={s['odd']})")

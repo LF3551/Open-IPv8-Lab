@@ -180,7 +180,7 @@ class TestCloudVPCCLI:
     def test_init_json(self) -> None:
         result = runner.invoke(app, ["init", "--asn", "64496", "--json"])
         assert result.exit_code == 0
-        data = json.loads(result.output)
+        data = json.loads(result.stdout)  # the -04 notice goes to stderr
         assert data["provider_asn"] == 64496
 
     def test_create_json(self) -> None:

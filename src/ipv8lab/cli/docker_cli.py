@@ -20,6 +20,8 @@ from ipv8lab.docker_testbed import (
     build_two_asn_topology,
 )
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -34,7 +36,7 @@ def _reset() -> None:
 
 def _get_testbed() -> Testbed:
     if _testbed is None:
-        console.print("[red]Error:[/red] Testbed not initialized. Run 'init' first.")
+        canonical_print(console, "[red]Error:[/red] Testbed not initialized. Run 'init' first.")
         raise typer.Exit(1)
     return _testbed
 
@@ -57,15 +59,15 @@ def cmd_init(
         elif topology == "mesh":
             nodes, links = build_mesh_topology()
         else:
-            console.print(f"[red]Error:[/red] Unknown topology '{topology}'. Use: two-asn, star, mesh.")
+            canonical_print(console, f"[red]Error:[/red] Unknown topology '{topology}'. Use: two-asn, star, mesh.")
             raise typer.Exit(1)
         _testbed.load_topology(nodes, links)
 
     if as_json:
-        typer.echo(json.dumps(_testbed.to_dict(), indent=2))
+        canonical_echo(json.dumps(_testbed.to_dict(), indent=2))
     else:
         s = _testbed.stats()
-        console.print(
+        canonical_print(console, 
             f"[green]✓[/green] Testbed '{name}' initialized "
             f"({s.node_count} nodes, {s.link_count} links)"
         )
@@ -84,16 +86,16 @@ def cmd_add_node(
     try:
         node_role = NodeRole(role)
     except ValueError:
-        console.print(f"[red]Error:[/red] Invalid role '{role}'.")
+        canonical_print(console, f"[red]Error:[/red] Invalid role '{role}'.")
         raise typer.Exit(1)
 
     spec = NodeSpec(name=name, address=address, role=node_role, gateway=gateway)
     tb.add_node(spec)
 
     if as_json:
-        typer.echo(json.dumps(spec.to_dict(), indent=2))
+        canonical_echo(json.dumps(spec.to_dict(), indent=2))
     else:
-        console.print(f"[green]✓[/green] Added node '{name}' ({node_role.value}) @ {address}")
+        canonical_print(console, f"[green]✓[/green] Added node '{name}' ({node_role.value}) @ {address}")
 
 
 @app.command("add-link")
@@ -109,9 +111,9 @@ def cmd_add_link(
     link = tb.add_link(node_a, node_b, network, network_name=net_name)
 
     if as_json:
-        typer.echo(json.dumps(link.to_dict(), indent=2))
+        canonical_echo(json.dumps(link.to_dict(), indent=2))
     else:
-        console.print(f"[green]✓[/green] Link: {node_a} ↔ {node_b} ({link.network_name})")
+        canonical_print(console, f"[green]✓[/green] Link: {node_a} ↔ {node_b} ({link.network_name})")
 
 
 @app.command("generate")
@@ -124,11 +126,11 @@ def cmd_generate(
     created = tb.write_output(output)
 
     if as_json:
-        typer.echo(json.dumps({"output_dir": output, "files": created}, indent=2))
+        canonical_echo(json.dumps({"output_dir": output, "files": created}, indent=2))
     else:
-        console.print(f"[green]✓[/green] Generated {len(created)} files in {output}/")
+        canonical_print(console, f"[green]✓[/green] Generated {len(created)} files in {output}/")
         for f in created:
-            console.print(f"  {f}")
+            canonical_print(console, f"  {f}")
 
 
 @app.command("compose")
@@ -139,9 +141,9 @@ def cmd_compose(
     tb = _get_testbed()
 
     if as_json:
-        typer.echo(json.dumps(tb.generate_compose(), indent=2))
+        canonical_echo(json.dumps(tb.generate_compose(), indent=2))
     else:
-        console.print(tb.generate_compose_yaml())
+        canonical_print(console, tb.generate_compose_yaml())
 
 
 @app.command("topology")
@@ -154,11 +156,11 @@ def cmd_topology(
     links = tb.get_links()
 
     if as_json:
-        typer.echo(json.dumps(tb.to_dict(), indent=2))
+        canonical_echo(json.dumps(tb.to_dict(), indent=2))
         return
 
     if not nodes:
-        console.print("[dim]No nodes configured.[/dim]")
+        canonical_print(console, "[dim]No nodes configured.[/dim]")
         return
 
     table = Table(title=f"Testbed: {tb.name}", box=None)
@@ -170,7 +172,7 @@ def cmd_topology(
     for n in nodes:
         link_count = sum(1 for lk in links if n.name in (lk.node_a, lk.node_b))
         table.add_row(n.name, n.address, n.role.value, n.gateway or "-", str(link_count))
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("status")
@@ -182,13 +184,13 @@ def cmd_status(
     s = tb.stats()
 
     if as_json:
-        typer.echo(json.dumps({"name": tb.name, "stats": s.to_dict()}, indent=2))
+        canonical_echo(json.dumps({"name": tb.name, "stats": s.to_dict()}, indent=2))
         return
 
-    console.print(f"[bold]Testbed:[/bold] {tb.name}")
-    console.print(f"  Nodes:    {s.node_count} ({s.router_count} routers, {s.host_count} hosts)")
-    console.print(f"  Links:    {s.link_count}")
-    console.print(f"  Networks: {s.network_count}")
+    canonical_print(console, f"[bold]Testbed:[/bold] {tb.name}")
+    canonical_print(console, f"  Nodes:    {s.node_count} ({s.router_count} routers, {s.host_count} hosts)")
+    canonical_print(console, f"  Links:    {s.link_count}")
+    canonical_print(console, f"  Networks: {s.network_count}")
 
 
 @app.command("demo")
@@ -229,13 +231,13 @@ def cmd_demo(
     })
 
     if as_json:
-        typer.echo(json.dumps({"scenarios": results}, indent=2))
+        canonical_echo(json.dumps({"scenarios": results}, indent=2))
         return
 
     for r in results:
-        console.print(f"\n[bold cyan]━━━ {str(r['topology']).upper()} ━━━[/bold cyan]")
+        canonical_print(console, f"\n[bold cyan]━━━ {str(r['topology']).upper()} ━━━[/bold cyan]")
         for k, v in r.items():
             if k == "topology":
                 continue
-            console.print(f"  {k}: {v}")
-    console.print("\n[green]✓[/green] Docker testbed demo complete")
+            canonical_print(console, f"  {k}: {v}")
+    canonical_print(console, "\n[green]✓[/green] Docker testbed demo complete")

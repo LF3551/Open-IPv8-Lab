@@ -158,7 +158,7 @@ class TestXLATE8LBCLI:
     def test_init_json(self) -> None:
         result = runner.invoke(app, ["init", "--asn", "64496", "--json"])
         assert result.exit_code == 0
-        data = json.loads(result.output)
+        data = json.loads(result.stdout)  # the -04 notice goes to stderr
         assert data["strategy"] == "round_robin"
 
     def test_init_text(self) -> None:

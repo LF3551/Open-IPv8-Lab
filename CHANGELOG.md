@@ -6,6 +6,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- CLI for the -04 modules, which had a Python API only: `ipv8lab route8` (VRF names, RD/RT,
+  gateways, dispatch and the route display), `acl8` (parse, check a flow against the three
+  layers, demo), `pseudowire` (convert to the IOS-XE form, check both ends), `zs` (the Zone
+  Server: XLATE8, the pair, EdDSA tokens, configuration check, tunnel keys), `bgp8x` (CFv1, a
+  Sun Tzu demo), `trust` (verify, update, rollback, status), and `bgp8 encode|rov` for BGP8
+  Part I.
+
+### Changed
+- Command groups that run draft-02 models under the -04 default now say so once on stderr and
+  name what replaced them: `zone`, `xlate8`, `xlate8lb`, the -02 path selection of `bgp8`, `cf`,
+  `route`, `rineprot`, `ilinkprot` and `vpc` (before, only six groups did). The top-level help
+  labels each group with its draft and section.
+- All CLI output follows the revision: -02 addresses printed by any command are written as
+  locators under -04 (`arp8 discover`, `ilink` and others still printed -02 notations).
+
 ### Fixed
 - Stateful command groups lost their state between invocations, so documented sequences such as
   `nat8 init` then `nat8 add-static`, or `whois8 register` then `whois8 lookup`, could not work.

@@ -21,6 +21,8 @@ from ipv8lab.whois8_proto import (
     WHOIS8Server,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -59,9 +61,9 @@ def init(
     _server = WHOIS8Server(server_id=server_id, signing_secret=secret)
     _client = WHOIS8Client(server=_server)
     if as_json:
-        typer.echo(json.dumps(_server.summary()))
+        canonical_echo(json.dumps(_server.summary()))
     else:
-        typer.echo(f"WHOIS8 server '{server_id}' initialised")
+        canonical_echo(f"WHOIS8 server '{server_id}' initialised")
 
 
 @app.command()
@@ -87,15 +89,15 @@ def register(
         s.register_asn(record)
     except ValueError as e:
         if as_json:
-            typer.echo(json.dumps({"error": str(e)}))
+            canonical_echo(json.dumps({"error": str(e)}))
         else:
-            typer.echo(f"ERROR: {e}")
+            canonical_echo(f"ERROR: {e}")
         raise typer.Exit(code=1) from None
     stored = s._registry[asn]  # noqa: SLF001
     if as_json:
-        typer.echo(json.dumps(stored.to_dict()))
+        canonical_echo(json.dumps(stored.to_dict()))
     else:
-        typer.echo(f"Registered ASN {asn} ({holder})")
+        canonical_echo(f"Registered ASN {asn} ({holder})")
 
 
 @app.command(name="route")
@@ -111,14 +113,14 @@ def register_route(
         s.register_route(route)
     except ValueError as e:
         if as_json:
-            typer.echo(json.dumps({"error": str(e)}))
+            canonical_echo(json.dumps({"error": str(e)}))
         else:
-            typer.echo(f"ERROR: {e}")
+            canonical_echo(f"ERROR: {e}")
         raise typer.Exit(code=1) from None
     if as_json:
-        typer.echo(json.dumps(route.to_dict()))
+        canonical_echo(json.dumps(route.to_dict()))
     else:
-        typer.echo(f"Route /{prefix_length} registered for ASN {asn}")
+        canonical_echo(f"Route /{prefix_length} registered for ASN {asn}")
 
 
 @app.command()
@@ -130,13 +132,13 @@ def lookup(
     c = _get_client()
     resp = c.lookup(asn)
     if as_json:
-        typer.echo(json.dumps(resp.to_dict()))
+        canonical_echo(json.dumps(resp.to_dict()))
     else:
-        typer.echo(f"{resp.code.value}: ASN {asn}")
+        canonical_echo(f"{resp.code.value}: ASN {asn}")
         if resp.reason:
-            typer.echo(f"  {resp.reason}")
+            canonical_echo(f"  {resp.reason}")
         if resp.record:
-            typer.echo(f"  Holder: {resp.record.holder}")
+            canonical_echo(f"  Holder: {resp.record.holder}")
 
 
 @app.command()
@@ -149,11 +151,11 @@ def validate(
     c = _get_client()
     resp = c.validate_route(asn, prefix_length)
     if as_json:
-        typer.echo(json.dumps(resp.to_dict()))
+        canonical_echo(json.dumps(resp.to_dict()))
     else:
-        typer.echo(f"{resp.code.value}: ASN {asn} /{prefix_length}")
+        canonical_echo(f"{resp.code.value}: ASN {asn} /{prefix_length}")
         if resp.reason:
-            typer.echo(f"  {resp.reason}")
+            canonical_echo(f"  {resp.reason}")
 
 
 @app.command()
@@ -165,13 +167,13 @@ def anycast(
     c = _get_client()
     resp = c.anycast_lookup(asn)
     if as_json:
-        typer.echo(json.dumps(resp.to_dict()))
+        canonical_echo(json.dumps(resp.to_dict()))
     else:
-        typer.echo(f"{resp.code.value}: ASN {asn}")
+        canonical_echo(f"{resp.code.value}: ASN {asn}")
         if resp.record and resp.record.anycast_v4:
-            typer.echo(f"  Anycast: {resp.record.anycast_v4}")
+            canonical_echo(f"  Anycast: {resp.record.anycast_v4}")
         elif resp.reason:
-            typer.echo(f"  {resp.reason}")
+            canonical_echo(f"  {resp.reason}")
 
 
 @app.command()
@@ -184,11 +186,11 @@ def verify(
     query = WHOIS8Query(query_type=QueryType.RECORD_VERIFY, asn=asn)
     resp = s.handle_query(query)
     if as_json:
-        typer.echo(json.dumps(resp.to_dict()))
+        canonical_echo(json.dumps(resp.to_dict()))
     else:
-        typer.echo(f"{resp.code.value}: ASN {asn}")
+        canonical_echo(f"{resp.code.value}: ASN {asn}")
         if resp.reason:
-            typer.echo(f"  {resp.reason}")
+            canonical_echo(f"  {resp.reason}")
 
 
 @app.command(name="list")
@@ -199,14 +201,14 @@ def list_asns(
     s = _get_server()
     asns = s.list_asns()
     if as_json:
-        typer.echo(json.dumps({"asns": asns, "count": len(asns)}))
+        canonical_echo(json.dumps({"asns": asns, "count": len(asns)}))
     else:
         if not asns:
-            typer.echo("No ASNs registered.")
+            canonical_echo("No ASNs registered.")
         else:
             for a in asns:
                 rec = s._registry[a]  # noqa: SLF001
-                typer.echo(f"  ASN {a}: {rec.holder}")
+                canonical_echo(f"  ASN {a}: {rec.holder}")
 
 
 @app.command()
@@ -217,11 +219,11 @@ def cache(
     c = _get_client()
     d = c.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Cache size: {d['cache_size']}")
-        typer.echo(f"Hits:       {d['cache_hits']}")
-        typer.echo(f"Misses:     {d['cache_misses']}")
+        canonical_echo(f"Cache size: {d['cache_size']}")
+        canonical_echo(f"Hits:       {d['cache_hits']}")
+        canonical_echo(f"Misses:     {d['cache_misses']}")
 
 
 @app.command()
@@ -232,10 +234,10 @@ def status(
     s = _get_server()
     d = s.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Server:  {d['server_id']}")
-        typer.echo(f"ASNs:    {d['registered_asns']}")
-        typer.echo(f"Routes:  {d['registered_routes']}")
-        typer.echo(f"Queries: {d['queries_served']}")
-        typer.echo(f"Signing: {d['signing_enabled']}")
+        canonical_echo(f"Server:  {d['server_id']}")
+        canonical_echo(f"ASNs:    {d['registered_asns']}")
+        canonical_echo(f"Routes:  {d['registered_routes']}")
+        canonical_echo(f"Queries: {d['queries_served']}")
+        canonical_echo(f"Signing: {d['signing_enabled']}")

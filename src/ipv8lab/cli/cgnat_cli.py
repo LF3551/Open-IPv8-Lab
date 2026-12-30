@@ -13,6 +13,8 @@ from ipv8lab import deprecation
 from ipv8lab.address import IPv8Address
 from ipv8lab.cgnat import CGNATEngine, CGNATViolation
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -42,9 +44,9 @@ def init(
     _engine = CGNATEngine(operator_asn=asn, pool_start=pool_start, pool_end=pool_end)
     d = _engine.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"CGNAT initialised: ASN={asn} pool={pool_start}-{pool_end}")
+        canonical_echo(f"CGNAT initialised: ASN={asn} pool={pool_start}-{pool_end}")
 
 
 @app.command()
@@ -65,13 +67,13 @@ def translate(
         "note": result.note,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Original:   {d['original']}")
-        typer.echo(f"Translated: {d['translated']}")
-        typer.echo(f"r.r.r.r preserved: {d['prefix_preserved']}")
+        canonical_echo(f"Original:   {d['original']}")
+        canonical_echo(f"Translated: {d['translated']}")
+        canonical_echo(f"r.r.r.r preserved: {d['prefix_preserved']}")
         if result.violation != CGNATViolation.NONE:
-            typer.echo(f"VIOLATION: {result.violation.value} — {result.note}")
+            canonical_echo(f"VIOLATION: {result.violation.value} — {result.note}")
 
 
 @app.command()
@@ -87,12 +89,12 @@ def validate(
     v = engine.validate_translation(orig, trans)
     d = {"original": str(orig), "translated": str(trans), "violation": v.value}
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
         if v == CGNATViolation.NONE:
-            typer.echo("OK — r.r.r.r preserved")
+            canonical_echo("OK — r.r.r.r preserved")
         else:
-            typer.echo(f"VIOLATION: {v.value}")
+            canonical_echo(f"VIOLATION: {v.value}")
 
 
 @app.command()
@@ -111,13 +113,13 @@ def bindings(
         for b in engine.bindings
     ]
     if as_json:
-        typer.echo(json.dumps(data))
+        canonical_echo(json.dumps(data))
     else:
         if not data:
-            typer.echo("No active bindings.")
+            canonical_echo("No active bindings.")
         else:
             for b in data:
-                typer.echo(f"  {b['inside']}:{b['port_inside']} → {b['outside']}:{b['port_outside']}")
+                canonical_echo(f"  {b['inside']}:{b['port_inside']} → {b['outside']}:{b['port_outside']}")
 
 
 @app.command()
@@ -128,9 +130,9 @@ def flush(
     engine = _get_engine()
     n = engine.flush()
     if as_json:
-        typer.echo(json.dumps({"flushed": n}))
+        canonical_echo(json.dumps({"flushed": n}))
     else:
-        typer.echo(f"Flushed {n} binding(s).")
+        canonical_echo(f"Flushed {n} binding(s).")
 
 
 @app.command()
@@ -141,9 +143,9 @@ def status(
     engine = _get_engine()
     d = engine.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"ASN:      {d['operator_asn']}")
-        typer.echo(f"Prefix:   {d['prefix']}")
-        typer.echo(f"Pool:     {d['pool']}")
-        typer.echo(f"Bindings: {d['active_bindings']}")
+        canonical_echo(f"ASN:      {d['operator_asn']}")
+        canonical_echo(f"Prefix:   {d['prefix']}")
+        canonical_echo(f"Pool:     {d['pool']}")
+        canonical_echo(f"Bindings: {d['active_bindings']}")
