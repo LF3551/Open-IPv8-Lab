@@ -61,7 +61,7 @@ dev = [
 ]
 
 [project.scripts]
-ipv8lab = "ipv8lab.cli.main:app"
+ipv8lab = "ipv8lab.cli.main:run"
 
 [project.urls]
 Homepage = "https://github.com/LF3551/Open-IPv8-Lab"

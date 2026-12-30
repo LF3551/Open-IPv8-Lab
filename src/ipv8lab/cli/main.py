@@ -43,7 +43,10 @@ from ipv8lab.cli.whois8_proto_cli import app as whois8_proto_app
 from ipv8lab.cli.xlate8_cli import app as xlate8_app
 from ipv8lab.cli.xlate8_lb_cli import app as xlate8_lb_app
 from ipv8lab.cli.zone_cli import app as zone_app
+
 from ipv8lab import deprecation
+from ipv8lab.errors import IPv8LabError
+from ipv8lab.cli import _state
 from ipv8lab.draft import Draft, default_for_process, set_current
 
 app = typer.Typer(
@@ -55,6 +58,7 @@ app = typer.Typer(
 
 @app.callback()
 def main_options(
+    ctx: typer.Context,
     draft: Optional[Draft] = typer.Option(
         None,
         "--draft",
@@ -65,6 +69,10 @@ def main_options(
     # Set on every invocation, so that one command's --draft never leaks into the next.
     set_current(draft if draft is not None else default_for_process())
     deprecation.install_cli_warning_printer()
+    group = ctx.invoked_subcommand
+    if group in _state.STATEFUL:
+        _state.load(group)
+        ctx.call_on_close(lambda: _state.save(group))
 
 app.add_typer(addr_app, name="addr", help="IPv8 address operations.")
 app.add_typer(addr_usage_app, name="usage", help="Address Usage Model table (Section 4.11).")
@@ -102,6 +110,16 @@ app.add_typer(route_space_app, name="spaceprot", help="draft-04 Route Space Prot
 app.add_typer(prefix_enforce_app, name="prefixenf", help="/16 Minimum Prefix Enforcement at eBGP8 boundaries per Section 19.7.")
 app.add_typer(whois8_proto_app, name="whois8", help="Standalone WHOIS8 protocol (draft-thain-whois8-00).")
 app.add_typer(netlog8_proto_app, name="netlog8proto", help="Standalone NetLog8 protocol (draft-thain-netlog8-00).")
+app.add_typer(_state.app, name="state", help="State kept between invocations (show, reset).")
 
 if __name__ == "__main__":
     app()
+
+
+def run() -> None:
+    """The ``ipv8lab`` entry point: an IPv8 Lab error is a one-line error, not a traceback."""
+    try:
+        app()
+    except IPv8LabError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise SystemExit(1) from exc
