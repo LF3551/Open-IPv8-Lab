@@ -62,6 +62,17 @@ app = typer.Typer(
 )
 
 
+def _show_version(value: bool) -> None:
+    if value:
+        import ipv8lab
+
+        revision = default_for_process().value
+        typer.echo(
+            f"open-ipv8-lab {ipv8lab.__version__} (default revision: draft-thain-ipv8-{revision})"
+        )
+        raise typer.Exit()
+
+
 @app.callback()
 def main_options(
     ctx: typer.Context,
@@ -69,6 +80,13 @@ def main_options(
         None,
         "--draft",
         help="draft-thain-ipv8 revision for every command: 02 or 04 (default: IPV8LAB_DRAFT, else 04).",
+    ),
+    version: bool = typer.Option(
+        False,
+        "--version",
+        callback=_show_version,
+        is_eager=True,
+        help="Show the version and the default draft revision, then exit.",
     ),
 ) -> None:
     """Open-IPv8-Lab — Experimental userspace IPv8 toolkit."""

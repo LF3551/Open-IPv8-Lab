@@ -55,4 +55,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-          readme-filepath: ./README.md
+      - name: Update the Docker Hub description
+        uses: peter-evans/dockerhub-description@v5
+        continue-on-error: true  # the image is published; a token without description rights must not fail it
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: lf3551/open-ipv8-lab
+          short-description: "Userspace IPv8 toolkit: draft-thain-ipv8-04, Zone Server, BGP8"
+          readme-filepath: ./.github/dockerhub.md

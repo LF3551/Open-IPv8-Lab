@@ -35,7 +35,7 @@ body:
     id: spec-section
     attributes:
       label: Related spec section
-      description: "If this relates to draft-thain-ipv8-02, specify the section."
-      placeholder: "Section 19.4"
+      description: "If this relates to a draft, name it and the section: draft-thain-ipv8-04, support8, zoneserver, routing-protocols (or -02)."
+      placeholder: "zoneserver-00 Section 5.4"
     validations:
       required: false

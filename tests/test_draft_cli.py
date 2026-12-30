@@ -37,6 +37,19 @@ class TestDraftModule:
         assert "Route Number" in result.output and "Local Address" in result.output
         assert "Route space" in result.output
 
+    def test_version_shows_the_default_revision(self, monkeypatch):
+        import ipv8lab
+
+        monkeypatch.delenv("IPV8LAB_DRAFT", raising=False)
+        result = run("--version")
+        assert result.exit_code == 0
+        assert (
+            result.output.strip()
+            == f"open-ipv8-lab {ipv8lab.__version__} (default revision: draft-thain-ipv8-04)"
+        )
+        monkeypatch.setenv("IPV8LAB_DRAFT", "02")
+        assert run("--version").output.strip().endswith("draft-thain-ipv8-02)")
+
     def test_02_stays_available(self, monkeypatch):
         monkeypatch.setenv("IPV8LAB_DRAFT", "02")
         assert draft.default_for_process() is Draft.D02
