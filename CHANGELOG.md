@@ -6,6 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Pseudowires per draft-thain-support8-00 Section 4.6 in `ipv8lab.pseudowire` (REQUIRED on a Zone
+  Server, missing until now): the classic `xconnect` line and the IOS-XE form, the classic line
+  converted and marked, the VC-ID comment in the running configuration; agreement on VC ID and MTU
+  (9000 by default, 64–9216, an override on both ends for an MTU mismatch) with every reason
+  reported; ipv8 pseudowires encrypted by default inside the WireGuard tunnel and down without it;
+  EoIPv8 with an L2TPv3 data header (session ID = VC ID, cookie) in IPv4 protocol 115 behind the
+  shim; EoMPLS (RFC 4448) with static labels and control-word mismatch detection; MTU scaled back
+  with a warning where the path is too small; stitching of two pseudowires.
+
 ### Changed
 - **The default revision is now draft-thain-ipv8-04.** Commands, the Python API and the test suite
   start on -04; `ipv8lab --draft 02`, `IPV8LAB_DRAFT=02` and `draft.use("02")` keep the -02

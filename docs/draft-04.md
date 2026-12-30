@@ -46,6 +46,7 @@ convention, the -02 CGNAT, PVRST, compliance tiers, NIC rate limits) still work 
 | support8-00 | Part I ARP8 | `arp8` |
 | support8-00 | Part II ICMPv8, traceroute8 | `icmp8` |
 | support8-00 | Part III Route8 | `route8` |
+| support8-00 | 4.6 Pseudowires (EoIPv8, EoMPLS) | `pseudowire` |
 | support8-00 | Part IV ACL8 | `acl8` |
 | support8-00 | Part V DNS8 | `dns8` |
 | zoneserver-00 | 4 the Zone Server pair | `zspair` |

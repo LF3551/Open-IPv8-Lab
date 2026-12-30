@@ -19,6 +19,7 @@ default), then [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain
 | support8-00 | Part I | ARP8 | `arp8.py` |
 | support8-00 | Part II | ICMPv8, traceroute8 | `icmp8.py` |
 | support8-00 | Part III | Route8 | `route8.py` |
+| support8-00 | 4.6 | Pseudowires | `pseudowire.py` |
 | support8-00 | Part IV | ACL8 | `acl8.py` |
 | support8-00 | Part V | DNS8 | `dns8.py` |
 | zoneserver-00 | 4, 8.4, 12.3 | The Zone Server pair | `zspair.py` |
