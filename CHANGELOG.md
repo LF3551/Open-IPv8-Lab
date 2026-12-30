@@ -12,6 +12,9 @@ Follows draft-thain-ipv8-04 and its companion drafts (support8-00, zoneserver-00
 routing-protocols-00) by default. The -02 behaviour stays available with `--draft 02`.
 
 ### Changed
+- The repository root follows -04: `demo.pcap` is the -04 demo capture next to
+  `ipv8_dissector_04.lua`; the -02 pair is `demo_02.pcap` and `ipv8_dissector_02.lua` (the former
+  `demo.pcap` and `ipv8_dissector.lua`).
 - **The default revision is now draft-thain-ipv8-04.** Commands, the Python API and the test suite
   start on -04; `ipv8lab --draft 02`, `IPV8LAB_DRAFT=02` and `draft.use("02")` keep the -02
   behaviour of earlier releases. Features that -04 removed still work and warn once under -04.
@@ -337,6 +340,11 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
   and Local Address and cites -04 Section 7.6 instead of -02 Section 6.2.
 - The glossary expanded RINE as "Regional Internet Network Exchange"; -04 Section 2 says
   "Regional Inter-Network Exchange".
+- The -02 Lua dissector registered itself in Wireshark's `wtap_encap` table under 147, the DLT
+  number, but the table is keyed by Wireshark's own encapsulation (USER0 = 45), so it never decoded
+  a frame. It registers under `wtap_encaps.USER0`; a CI test opens both root captures with tshark.
+- `pcap demo` and the -04 dissector header told users to load `ipv8_04.lua`, a file that does not
+  exist; they name `ipv8_dissector_04.lua`.
 - The CLI reference listed `addr classify` and `addr validate`, which do not exist.
 
 ## [0.13.0] — 2026-05-17
