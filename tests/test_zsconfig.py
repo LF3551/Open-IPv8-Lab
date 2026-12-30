@@ -247,7 +247,7 @@ class TestValidation:
     def test_runtime_conflict_is_an_alarm(self):
         p = pair()
         zsconfig.runtime_conflict(p, "duplicate RN binding learned")
-        assert p.events == ["ALARM duplicate RN binding learned"]
+        assert p.events == ["SEC-ALERT duplicate RN binding learned"]  # and nothing stops forwarding
 
 
 # --- 10.2 self-protection -------------------------------------------------------------------------------

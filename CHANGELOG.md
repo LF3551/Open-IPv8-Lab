@@ -7,6 +7,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- ARP8 (support8 Sections 2.6.5, 2.8): an interface refuses a 255th secondary IPv8 address;
+  failed (unanswered) cache entries are bounded at 256, the oldest evicted first, instead of
+  growing until the idle timer; answers can be rate-limited per source MAC
+  (`Device.answers_per_second`) with the table of senders itself bounded.
+- OAuth8 (zoneserver Sections 8.1, 15): `oauth8.KeyStore` keeps the signing key out of `repr`,
+  refuses to export it through the management interface, and rotates it; rotation drops the old
+  key from the issuer, so every token it signed is refused.
+- BGP8x (routing-protocols Section 4.6): CF-ANOMALY events now trigger the trust transition
+  themselves: `SunTzu.advertisement(..., computed=...)` runs the anomaly checks and feeds the
+  result into the state machine. Route-space rejections of a peer count as anomalies
+  (`SunTzu.route_space_violation`, Section 5.2).
+- A run-time configuration conflict is a NetLog8 SEC-ALERT (-04 Section 10.4), not an "ALARM".
 - draft-thain-ipv8-04 Section 3 says implementations MUST emit the canonical form on output; under
   the -04 default several commands still printed -02 notations: `route simulate`, `bgp8`,
   `xlate8lb`, `interop`, `rineprot`, `multizone`, and messages from validation, security, routing

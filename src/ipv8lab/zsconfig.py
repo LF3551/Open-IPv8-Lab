@@ -300,8 +300,8 @@ def commit(text: str, pair: ZSPair, member: str = "even") -> Config:
 
 
 def runtime_conflict(pair: ZSPair, message: str) -> None:
-    """A conflict found at run time: an alarm, and forwarding goes on."""
-    pair.events.append(f"ALARM {message}")
+    """A conflict found at run time: a NetLog8 SEC-ALERT, and forwarding goes on (-04 Section 10.4)."""
+    pair.events.append(f"SEC-ALERT {message}")
 
 
 # --- 10.2 protecting the Zone Server itself -----------------------------------------------------------

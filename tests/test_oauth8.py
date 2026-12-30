@@ -245,3 +245,67 @@ class TestTokens:
     def test_bad_base64(self):
         with pytest.raises(TokenError, match="encoding"):
             oauth8._unb64("a")
+
+
+# --- The key store (Sections 8.1 and 15) -----------------------------------------------------
+
+
+class TestKeyStore:
+    def store(self) -> oauth8.KeyStore:
+        return oauth8.KeyStore("https://zs.example/oauth8", "k1", SECRET)
+
+    def test_issue_and_validate(self):
+        ks = self.store()
+        assert ks.issuer.keys == {"k1": ed25519.public_key(SECRET)}
+        assert (
+            validate(
+                ks.issue(CLAIMS),
+                ks.issuer,
+                audience="zs.example",
+                now=1500,
+                served_rns=SERVED,
+                device="laptop-7",
+            ).sub
+            == "alice"
+        )
+
+    def test_never_exported_through_management(self):
+        ks = self.store()
+        with pytest.raises(TokenError, match="management interface"):
+            ks.export(via_management_interface=True)
+        assert ks.export(via_management_interface=False) == SECRET  # to the pair member
+        assert repr(SECRET) not in repr(ks)  # the key never shows in logs or tracebacks
+
+    def test_rotation_revokes_every_token_of_the_old_key(self):
+        ks = self.store()
+        old_token = ks.issue(CLAIMS)
+        ks.rotate("k2", OTHER_SECRET)
+        with pytest.raises(TokenError, match="Unknown key 'k1'"):
+            validate(
+                old_token,
+                ks.issuer,
+                audience="zs.example",
+                now=1500,
+                served_rns=SERVED,
+                device="laptop-7",
+            )
+        new = validate(
+            ks.issue(CLAIMS),
+            ks.issuer,
+            audience="zs.example",
+            now=1500,
+            served_rns=SERVED,
+            device="laptop-7",
+        )
+        assert new.sub == "alice" and ks.events == [
+            "Signing key rotated from k1 to k2: tokens signed by k1 are revoked"
+        ]
+
+    def test_rotation_needs_a_new_key_id_and_a_proper_key(self):
+        ks = self.store()
+        with pytest.raises(TokenError, match="new key ID"):
+            ks.rotate("k1", OTHER_SECRET)
+        with pytest.raises(TokenError, match="32 octets"):
+            ks.rotate("k2", bytes(31))
+        with pytest.raises(TokenError, match="32 octets"):
+            oauth8.KeyStore("i", "k", bytes(16))
