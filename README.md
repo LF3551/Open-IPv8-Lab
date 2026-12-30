@@ -12,7 +12,7 @@
 [![codecov](https://codecov.io/gh/LF3551/Open-IPv8-Lab/graph/badge.svg)](https://codecov.io/gh/LF3551/Open-IPv8-Lab)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20201237.svg)](https://doi.org/10.5281/zenodo.20201237)
 
-Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **82 modules**, **43 CLI commands**, **3348 tests**.
+Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **82 modules**, **43 CLI commands**, **3632 tests**.
 
 > **Educational project.** Not an official IPv8 implementation, not production networking software.
 
@@ -206,7 +206,7 @@ pytest -v              # draft-04, the default
 pytest -v --draft 02   # the same suite starting on draft-02
 ```
 
-3348 tests covering all 82 modules; CI runs both.
+3632 tests covering all 82 modules; CI runs both.
 
 ---
 

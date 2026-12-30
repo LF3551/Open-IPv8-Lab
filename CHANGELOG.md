@@ -328,6 +328,15 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 - `AF_INET8` is 46, the value of the Linux reference implementation (draft-04 Section 7.6); it was
   30, which is `AF_TIPC` on Linux. -02 gave no number.
 - `addr parse` named a locator input "Full 8-octet notation"; it now says "Locator <RN>-<LA> (draft-04)".
+- Under -04 the dashboard node cards showed the full 8-octet notation and its API summarised each
+  node from that notation; the cards show the locator and the API follows the revision.
+- `docker init` and `docker generate` wrote node addresses in -02 ASN dot notation into
+  `docker-compose.yml` and the node configs; under -04 they are locators.
+- `addr encode-asn` and `addr decode-prefix` printed the -02 "Routing prefix"; under -04 they print
+  the Route Number in both forms. `socket info` describes the `sockaddr_in8` fields as Route Number
+  and Local Address and cites -04 Section 7.6 instead of -02 Section 6.2.
+- The glossary expanded RINE as "Regional Internet Network Exchange"; -04 Section 2 says
+  "Regional Inter-Network Exchange".
 - The CLI reference listed `addr classify` and `addr validate`, which do not exist.
 
 ## [0.13.0] — 2026-05-17
