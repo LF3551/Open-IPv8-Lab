@@ -4,7 +4,7 @@
   <img src="https://raw.githubusercontent.com/LF3551/Open-IPv8-Lab/main/assets/logo.png" alt="Open-IPv8-Lab" width="100%">
 </p>
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/LF3551/Open-IPv8-Lab/blob/main/LICENSE)
 [![SPDX](https://img.shields.io/badge/SPDX-Apache--2.0-brightgreen.svg)](https://spdx.org/licenses/Apache-2.0.html)
 [![Tests](https://github.com/LF3551/Open-IPv8-Lab/actions/workflows/tests.yml/badge.svg)](https://github.com/LF3551/Open-IPv8-Lab/actions/workflows/tests.yml)
 [![PyPI](https://img.shields.io/pypi/v/open-ipv8-lab.svg)](https://pypi.org/project/open-ipv8-lab/)
@@ -16,7 +16,7 @@ Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatr
 
 > **Educational project.** Not an official IPv8 implementation, not production networking software.
 
-> **Spec revision.** Since 0.20.0 the toolkit follows [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026) by default; the maintainer of this project has co-authored the draft since -03. -04 puts a 12-octet shim in front of an unchanged IPv4 packet, writes addresses as `<RN>-<LA>` (a Route Number and a Local Address), separates route spaces, moves RINE to `200.r.r.r` and deprecates WHOIS8. The -02 behaviour of earlier releases stays available with `ipv8lab --draft 02` or `IPV8LAB_DRAFT=02`. See **[draft-04](docs/draft-04.md)**.
+> **Spec revision.** Since 0.20.0 the toolkit follows [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026) by default; the maintainer of this project has co-authored the draft since -03. -04 puts a 12-octet shim in front of an unchanged IPv4 packet, writes addresses as `<RN>-<LA>` (a Route Number and a Local Address), separates route spaces, moves RINE to `200.r.r.r` and deprecates WHOIS8. The -02 behaviour of earlier releases stays available with `ipv8lab --draft 02` or `IPV8LAB_DRAFT=02`. See **[draft-04](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/draft-04.md)**.
 
 Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF3551)).
 
@@ -28,7 +28,7 @@ Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF
 <summary><b>CLI Overview</b> — <code>&lt;RN&gt;-&lt;LA&gt;</code> addresses, the 12-octet shim, hex dump</summary>
 
 <p align="center">
-  <img src="assets/demo-overview.gif" alt="CLI Overview Demo" width="100%">
+  <img src="https://raw.githubusercontent.com/LF3551/Open-IPv8-Lab/main/assets/demo-overview.gif" alt="CLI Overview Demo" width="100%">
 </p>
 </details>
 
@@ -36,7 +36,7 @@ Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF
 <summary><b>traceroute8 and route spaces</b> — RN-change, scoped-link and RINE markers; private and scoped RNs at a session</summary>
 
 <p align="center">
-  <img src="assets/demo-traceroute.gif" alt="Traceroute Demo" width="100%">
+  <img src="https://raw.githubusercontent.com/LF3551/Open-IPv8-Lab/main/assets/demo-traceroute.gif" alt="Traceroute Demo" width="100%">
 </p>
 </details>
 
@@ -81,7 +81,7 @@ ipv8lab --draft 02 whois8 lookup 64496
 ipv8lab addr parse 64496-192.0.2.1 --json
 ```
 
-➜ **[More examples](docs/examples.md)** — 10 step-by-step walkthroughs
+➜ **[More examples](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/examples.md)** — 10 step-by-step walkthroughs
 
 ---
 
@@ -89,7 +89,7 @@ ipv8lab addr parse 64496-192.0.2.1 --json
 
 ### draft-thain-ipv8-04 and its companion drafts
 
-Python modules, mapped section by section in **[draft-04](docs/draft-04.md)**:
+Python modules, mapped section by section in **[draft-04](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/draft-04.md)**:
 
 | Draft | Feature | Module |
 |-------|---------|--------|
@@ -214,27 +214,27 @@ pytest -v --draft 02   # the same suite starting on draft-02
 
 | Doc | Description |
 |-----|-------------|
-| **[draft-04](docs/draft-04.md)** | What -04 changed, choosing the revision, module map |
-| **[Examples](docs/examples.md)** | 10 step-by-step walkthroughs |
-| **[CLI Reference](docs/cli-reference.md)** | All 43 commands with usage examples |
-| **[Python API](docs/python-api.md)** | Using ipv8lab as a Python library |
-| **[Spec Coverage](docs/spec-coverage.md)** | draft-04, its companions and draft-02, section by section |
-| **[Architecture](docs/architecture.md)** | Module categories & dependencies |
-| [Overview](docs/overview.md) | Project overview |
-| [Addressing](docs/addressing.md) | IPv8 address format (Sections 3, 4, 6) |
-| [Packet Format](docs/packet-format.md) | The -04 shim and the -02 28-byte header |
-| [Routing](docs/routing-simulator.md) | Route8, BGP8, BGP8x; the -02 two-tier simulator |
-| [Testbed](docs/testbed.md) | Local testbed setup |
-| [Glossary](docs/glossary.md) | Key terms and abbreviations |
-| [FAQ](docs/faq.md) | Frequently asked questions & troubleshooting |
-| [Roadmap](docs/roadmap.md) | Version history & future plans |
-| [Changelog](CHANGELOG.md) | Release-by-release changes |
+| **[draft-04](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/draft-04.md)** | What -04 changed, choosing the revision, module map |
+| **[Examples](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/examples.md)** | 10 step-by-step walkthroughs |
+| **[CLI Reference](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/cli-reference.md)** | All 43 commands with usage examples |
+| **[Python API](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/python-api.md)** | Using ipv8lab as a Python library |
+| **[Spec Coverage](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/spec-coverage.md)** | draft-04, its companions and draft-02, section by section |
+| **[Architecture](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/architecture.md)** | Module categories & dependencies |
+| [Overview](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/overview.md) | Project overview |
+| [Addressing](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/addressing.md) | IPv8 address format (Sections 3, 4, 6) |
+| [Packet Format](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/packet-format.md) | The -04 shim and the -02 28-byte header |
+| [Routing](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/routing-simulator.md) | Route8, BGP8, BGP8x; the -02 two-tier simulator |
+| [Testbed](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/testbed.md) | Local testbed setup |
+| [Glossary](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/glossary.md) | Key terms and abbreviations |
+| [FAQ](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/faq.md) | Frequently asked questions & troubleshooting |
+| [Roadmap](https://github.com/LF3551/Open-IPv8-Lab/blob/main/docs/roadmap.md) | Version history & future plans |
+| [Changelog](https://github.com/LF3551/Open-IPv8-Lab/blob/main/CHANGELOG.md) | Release-by-release changes |
 
 ---
 
 ## License
 
-[Apache License 2.0](LICENSE) · SPDX: `Apache-2.0`
+[Apache License 2.0](https://github.com/LF3551/Open-IPv8-Lab/blob/main/LICENSE) · SPDX: `Apache-2.0`
 
 ## Attribution
 
@@ -244,5 +244,5 @@ https://github.com/LF3551/Open-IPv8-Lab
 ```
 
 Use, modification, and distribution are permitted under the Apache License 2.0,
-provided that the original copyright notice and the [NOTICE](NOTICE) file are preserved.
+provided that the original copyright notice and the [NOTICE](https://github.com/LF3551/Open-IPv8-Lab/blob/main/NOTICE) file are preserved.
 Attribution to **Aleksei Aleinikov** ([@LF3551](https://github.com/LF3551)) must remain intact.
