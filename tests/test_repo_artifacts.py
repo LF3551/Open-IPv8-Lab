@@ -62,8 +62,9 @@ def test_tshark_decodes_every_frame_of_each_pair(revision, capture, dissector):
         capture_output=True,
         text=True,
         timeout=60,
-        check=True,
+        check=False,
     )
+    assert result.returncode == 0, result.stderr
     frames = result.stdout.split()
     assert len(frames) >= 4
     assert all("ipv8" in frame.split(":") for frame in frames), frames
