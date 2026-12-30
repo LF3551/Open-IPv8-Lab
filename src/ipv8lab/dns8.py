@@ -172,6 +172,8 @@ class _Binding:
     handle: int
     last_used_s: float
     hold_until_s: float | None = None
+    created_s: float = 0.0
+    used: bool = False  # a packet was sent to the handle
 
 
 @dataclass
@@ -181,6 +183,8 @@ class HandlePool:
     interface: str
     binding_idle_s: float = 300.0
     size: int = HANDLES_PER_INTERFACE
+    max_per_client: int | None = None
+    """zoneserver-00 Section 15 (SHOULD): cap the bindings one client may hold."""
     in_use: Callable[[], frozenset[int]] = field(default=lambda: frozenset())
     """Handles XLATE8 entries still use; set by the translator holding them."""
     _by_key: dict[tuple[str, int, int], _Binding] = field(default_factory=dict)
@@ -235,7 +239,12 @@ class HandlePool:
         key = (client, name_rn, la)
         binding = self._by_key.get(key)
         if binding is None:
-            binding = _Binding(client, name_rn, la, self._allocate(), now_s)
+            held = sum(1 for b in self._by_handle.values() if b.client == client)
+            if self.max_per_client is not None and held >= self.max_per_client:
+                raise DNS8Error(
+                    f"Client {client} on {self.interface} holds {held} handles, the cap: no new binding"
+                )
+            binding = _Binding(client, name_rn, la, self._allocate(), now_s, created_s=now_s)
             self._by_key[key] = binding
             self._by_handle[binding.handle] = binding
         binding.last_used_s = now_s
@@ -258,7 +267,26 @@ class HandlePool:
         if binding is None or binding.client != client:
             return None
         binding.last_used_s = now_s
+        binding.used = True
         return binding.rn, binding.la
+
+    def unused_clients(
+        self, now_s: float, *, after_s: float = 60.0, at_least: int = 3
+    ) -> list[str]:
+        """Clients answered *at_least* handles over *after_s* ago that never used one.
+
+        support8 Section 8 (SHOULD): a client that uses 198.18.0.0/15 for its own purposes
+        conflicts with handles; it shows by its failure to use them.
+        """
+        by_client: dict[str, list[_Binding]] = {}
+        for b in self._by_handle.values():
+            by_client.setdefault(b.client, []).append(b)
+        return sorted(
+            c
+            for c, bs in by_client.items()
+            if not any(b.used for b in bs)
+            and sum(1 for b in bs if now_s - b.created_s >= after_s) >= at_least
+        )
 
     def binding(self, client: str, handle: int) -> tuple[int, int] | None:
         """The <RN>-<LA> bound to *handle* for *client*, without touching it."""

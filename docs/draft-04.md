@@ -43,6 +43,7 @@ convention, the -02 CGNAT, PVRST, compliance tiers, NIC rate limits) still work 
 | ipv8-04 | 7.2 frames and captures | `pcap04` (and the Lua dissector) |
 | ipv8-04 | 10.3 route space protection | `route_space_protection` |
 | ipv8-04 | removed features | `deprecation` |
+| ipv8-04 | 4.9, 10.7 trust-state verify / update / rollback | `truststate` |
 | support8-00 | Part I ARP8 | `arp8` |
 | support8-00 | Part II ICMPv8, traceroute8 | `icmp8` |
 | support8-00 | Part III Route8 | `route8` |

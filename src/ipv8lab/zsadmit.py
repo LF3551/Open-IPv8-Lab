@@ -28,7 +28,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
 
-from ipv8lab import locator, oauth8
+from ipv8lab import locator, oauth8, shim
 from ipv8lab.errors import IPv8LabError
 from ipv8lab.zspair import Kind, ZSPair
 
@@ -40,6 +40,8 @@ OPTION_MODE = 223
 OPTION_ROUTER = 3
 OPTION_DNS = 6
 OPTION_NTP = 42
+OPTION_INTERFACE_MTU = 26
+SERVER_MESSAGES = frozenset({"OFFER", "ACK", "NAK"})
 OPTION_CLASSLESS_ROUTES = 121
 OPTION_ACL8_ZONE = "acl8-zone"
 WALLED_GARDEN = frozenset({"authentication", "dhcp8", "dns8"})
@@ -111,6 +113,11 @@ class SegmentServer:
     served_rns: frozenset[int] = frozenset()
     acl8_zone: str | None = None
     controls_switch: bool = False
+    over4_path_mtu: int | None = None
+    """Set when the Zone Server carries most of this segment's traffic 8-over-4: the path MTU."""
+    bridges: bool = False
+    """The Zone Server bridges (is the switch of) this segment."""
+    dhcp_snooping: bool = True
     mab: dict[str, tuple[int, bool]] = field(default_factory=dict)
     """MAC -> (Route Number, plug-and-play) chosen by operator policy for tokenless devices."""
     probe: Callable[[int, int], bool] = lambda rn, la: False
@@ -128,6 +135,32 @@ class SegmentServer:
         self.served_rns = self.served_rns | {self.primary_rn}
         if self.holding_rn in self.served_rns:
             raise AdmissionError("The holding Route Number is not a served Route Number")
+        if self.over4_path_mtu is not None:
+            shim.max_inner_packet(
+                self.over4_path_mtu, over4=True
+            )  # refuses a path too small for IPv8
+
+    def config_warnings(self) -> list[str]:
+        if self.bridges and not self.dhcp_snooping:
+            return [
+                f"{self.interface}: the Zone Server bridges this segment; DHCP snooping SHOULD be on (Section 6)"
+            ]
+        return []
+
+    def snoop(self, port: str, message: str, *, own_port: str = "zone-server") -> bool:
+        """DHCP snooping: whether a DHCP message from *port* may pass the bridge.
+
+        Only the Zone Server answers as the segment's DHCP server; server messages from any
+        other port are dropped, so no other device can arbitrate the segment's Primary RN.
+        """
+        if not (self.bridges and self.dhcp_snooping) or message.upper() not in SERVER_MESSAGES:
+            return True
+        if port == own_port:
+            return True
+        self.events.append(
+            f"DHCP snooping dropped a {message.upper()} from {port} on {self.interface}"
+        )
+        return False
 
     # -- options (Table 5) ------------------------------------------------------------------------
 
@@ -147,6 +180,9 @@ class SegmentServer:
         }
         if self.acl8_zone:
             options[OPTION_ACL8_ZONE] = self.acl8_zone
+        if self.over4_path_mtu is not None:
+            # support8 Section 3.5: a reduced MTU, so hosts send what fits once shim and outer header are added.
+            options[OPTION_INTERFACE_MTU] = shim.max_inner_packet(self.over4_path_mtu, over4=True)
         if strict_routes:
             # RFC 3442: only the gateways, on-link, and the default through the active one.
             routes: list[tuple[str, int]] = [(f"{ipaddress.IPv4Address(g)}/32", 0) for g in router]

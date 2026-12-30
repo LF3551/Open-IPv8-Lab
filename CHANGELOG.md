@@ -6,7 +6,27 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- The trust-state operational pattern of draft-thain-ipv8-04 Sections 4.9 and 10.7 in
+  `ipv8lab.truststate`: `verify` shows the diff without installing anything, `update` installs
+  it as a named operator's action (no background refresh), a console warning after 7 days
+  without refresh (configurable), the previous versions retained for `rollback`, and a NetLog8
+  event for every update and rollback. It holds RPKI payloads, RINE membership or Sun Tzu
+  baselines alike.
+
 ### Fixed
+- The SHOULD-level gaps of the audit:
+  - ARP8 subnet query (support8 2.6.3): replies wait a random 0–100 ms, go to the broadcast
+    address and leave out subnets already heard (`SubnetResponder`); requests are repeated twice
+    a second apart (`subnet_request_schedule`).
+  - DHCP8: a reduced MTU (option 26) on segments mostly carried 8-over-4 (support8 3.5); DHCP
+    snooping when the Zone Server bridges the segment, dropping OFFER/ACK/NAK from other ports
+    (zoneserver 6).
+  - DNS8 server: unvalidated answers refused for zones known to be signed, or always with
+    `require_dnssec` (support8 6.3 and 8, zoneserver 15); private and scoped RNs taken only from
+    the operator's own DNS; the 8D route primed in Route8 when the answer goes out
+    (`Route8.prime`, support8 4.5); a cap on the handles one client holds, logged
+    (zoneserver 15); clients that never use their handles reported (support8 8).
 - ARP8 (support8 Sections 2.6.5, 2.8): an interface refuses a 255th secondary IPv8 address;
   failed (unanswered) cache entries are bounded at 256, the oldest evicted first, instead of
   growing until the idle timer; answers can be rate-limited per source MAC

@@ -39,7 +39,8 @@ UPSTREAM = {
 
 def server(**kw) -> DNS8Server:
     x = XLATE8(RN, [ip("192.0.2.10")], [SEGMENT])
-    s = DNS8Server(RN, x, upstream=lambda name: UPSTREAM.get(name), **kw)
+    kw.setdefault("upstream", lambda name: UPSTREAM.get(name))
+    s = DNS8Server(RN, x, **kw)
     s.mark_ipv8(V8)
     return s
 
@@ -223,3 +224,97 @@ def test_pool_alarm_above_90_percent():
     assert s.pool_use() == {"Vlan10": 0.9} and s.events == []
     s.resolve(V4, "198.51.100.9", 0)
     assert s.pool_use() == {"Vlan10": 1.0} and s.events == ["ALARM handle pool of Vlan10 at 100%"]
+
+
+# --- SHOULDs: DNSSEC, the operator's DNS, priming Route8, handle caps and misuse ---------------
+
+
+class TestDNSSEC:
+    def test_unsigned_answer_for_a_signed_zone_is_refused(self):
+        s = server(signed_zones=frozenset({"example."}))
+        with pytest.raises(dns8.DNS8Error, match="known to be signed"):
+            s.resolve(V8, "web.example", 0)
+        assert "Refused an unvalidated answer" in s.events[-1]
+
+    def test_validated_answers_pass(self):
+        s = server(signed_zones=frozenset({"example"}), upstream=lambda n: ([WEB], 60, True))
+        assert s.resolve(V8, "web.example", 0).addresses == (WEB,)
+
+    def test_other_zones_are_not_affected(self):
+        assert server(signed_zones=frozenset({"ample"})).resolve(
+            V8, "web.example", 0
+        )  # a label boundary
+        s = server(signed_zones=frozenset({"other.net"}))
+        assert s.resolve(V8, "web.example", 0).addresses == (WEB,)
+        assert server(signed_zones=frozenset({"example"})).resolve(V8, "printer.local", 0)
+
+    def test_require_dnssec(self):
+        s = server(require_dnssec=True)
+        with pytest.raises(dns8.DNS8Error):
+            s.resolve(V8, "printer.local", 0)
+        s.register("alice.example", (RN, ip("10.10.10.20")), V4)
+        assert s.resolve(V8, "alice.example", 0)  # authoritative data is ours
+
+
+class TestOperatorDNS:
+    def test_private_and_scoped_only_from_the_operators_dns(self):
+        s = server(upstream_is_operator=False, agreed_scoped=frozenset({SCOPED}))
+        assert s.resolve(V8, "mixed.example", 0).addresses == (WEB,)
+        assert "not from the operator's DNS" in s.events[-1]
+        with pytest.raises(dns8.DNS8Error):
+            s.resolve(V8, "scoped.example", 0)
+        trusted = server(agreed_scoped=frozenset({SCOPED}))
+        assert trusted.resolve(V8, "scoped.example", 0).addresses == ((SCOPED, ip("10.0.0.1")),)
+
+
+class TestPrime:
+    def test_route_installed_when_the_answer_goes_out(self):
+        primed = []
+        s = server(prime=lambda rn, now: primed.append((rn, now)))
+        s.resolve(V8, "web.example", 5)
+        s.resolve(V8, "google.example", 6)  # RN 0: plain IPv4, nothing to prime
+        s.resolve(V8, "printer.local", 7)  # our own RN
+        assert primed == [(OTHER, 5)]
+
+    def test_with_route8(self):
+        from ipv8lab.route8 import NextHop, Route8
+
+        asked = []
+        r8 = Route8(
+            resolver=lambda rn: asked.append(rn) or ([NextHop(None, ip("198.51.100.7"))], 300)
+        )
+        s = server(prime=r8.prime)
+        s.resolve(V4, "web.example", 0)
+        assert asked == [OTHER] and r8.lookup(OTHER, ip("198.51.100.20"), 1).protocol == "dns"
+        s.resolve(V4, "web.example", 2)
+        assert asked == [OTHER]  # the route is there: no second resolution
+
+
+class TestHandles:
+    def test_cap_per_client_is_logged(self):
+        s = server(handle_cap=2, upstream=lambda name: ([(OTHER, ip(name))], 60))
+        s.resolve(V4, "198.51.100.1", 0)
+        s.resolve(V4, "198.51.100.2", 0)
+        with pytest.raises(dns8.DNS8Error, match="the cap"):
+            s.resolve(V4, "198.51.100.3", 0)
+        assert "the cap" in s.events[-1]
+        s.resolve(("Vlan10", ip("10.10.10.30")), "198.51.100.3", 0)  # per client
+
+    def test_clients_that_never_use_their_handles(self):
+        s = server(upstream=lambda name: ([(OTHER, ip(name))], 600))
+        for n in range(3):
+            s.resolve(V4, f"198.51.100.{n}", 0)
+            s.resolve(("Vlan10", ip("10.10.10.30")), f"198.51.100.{n}", 0)
+        (_, used), *_ = s.resolve(("Vlan10", ip("10.10.10.30")), "198.51.100.0", 0).addresses
+        s.xlate.outbound(
+            "Vlan10",
+            Packet(
+                Endpoint(0, ip("10.10.10.30"), 1), Endpoint(0, used, 443), xlate8.TCP, shim=False
+            ),
+            Egress("ebgp", session=Session("isp", SessionKind.EBGP8)),
+            1,
+        )
+        assert s.handle_misuse(59) == []  # not a minute yet
+        assert s.handle_misuse(60) == ["Vlan10 10.10.10.20"]
+        assert "may use 198.18.0.0/15 itself" in s.events[-1]
+        assert s.handle_misuse(60, at_least=4) == []

@@ -30,6 +30,7 @@ from ipv8lab import dns8, locator
 from ipv8lab.xlate8 import XLATE8
 
 REGISTRATION_TTL_S = 300
+_OPERATOR_ONLY = (locator.RouteSpace.PRIVATE, locator.RouteSpace.SCOPED)
 POOL_ALARM = 0.9
 
 Client = tuple[str, int]  # (interface, Local Address as seen)
@@ -52,7 +53,20 @@ class DNS8Server:
     hierarchy: str = dns8.ARPA
     signed: bool = False
     agreed_scoped: frozenset[int] = frozenset()
-    upstream: Callable[[str], tuple[list[Address], int] | None] = lambda name: None
+    upstream: Callable[
+        [str], tuple[list[Address], int] | tuple[list[Address], int, bool] | None
+    ] = lambda name: None
+    """Answers from upstream: (addresses, TTL) or (addresses, TTL, DNSSEC-validated)."""
+    upstream_is_operator: bool = True
+    """The upstream is the operator's own DNS; private and scoped RNs are never taken from elsewhere."""
+    signed_zones: frozenset[str] = frozenset()
+    """Zones known to be signed: an unvalidated answer under them is refused (support8 6.3)."""
+    require_dnssec: bool = False
+    """Refuse every answer that is not DNSSEC-validated (support8 Section 8, zoneserver 15)."""
+    prime: Callable[[int, float], None] | None = None
+    """Route8.prime: install the 8D route when the answer goes out (support8 4.5)."""
+    handle_cap: int | None = None
+    """Bindings one client may hold on an interface (zoneserver 15)."""
     conntrack_in_use: Callable[[], set[tuple[Client, Address]]] = lambda: set()
     availability: dns8.AvailabilityTracker = field(default_factory=dns8.AvailabilityTracker)
     events: list[str] = field(default_factory=list)
@@ -89,6 +103,19 @@ class DNS8Server:
             if found is None:
                 raise dns8.DNS8Error(f"No such name {name}")
             addresses, ttl, authoritative = list(found[0]), found[1], False
+            validated = bool(found[2]) if len(found) > 2 else False
+            if not validated and (self.require_dnssec or self._under_signed_zone(key)):
+                self.events.append(f"Refused an unvalidated answer for {name} (signed zone)")
+                raise dns8.DNS8Error(
+                    f"Unsigned answer for {name}, where the zone is known to be signed"
+                )
+            if not self.upstream_is_operator:
+                kept = [a for a in addresses if locator.route_space(a[0]) not in _OPERATOR_ONLY]
+                if len(kept) != len(addresses):
+                    self.events.append(
+                        f"Dropped private or scoped RNs for {name}: not from the operator's DNS"
+                    )
+                addresses = kept
         addresses = self.availability.answers(addresses, now_s)
         reachable = [a for a in addresses if not self._scoped_unagreed(a[0])]
         if not reachable:
@@ -99,9 +126,37 @@ class DNS8Server:
             answer = Answer(tuple(reachable), ttl, authoritative)  # A8 records, no state
         else:
             interface, la = client
-            out = tuple((0, self.xlate.dns_answer(interface, la, a, ttl, now_s)) for a in reachable)
+            pool = self.xlate.pool(interface)
+            pool.max_per_client = self.handle_cap
+            try:
+                out = tuple(
+                    (0, self.xlate.dns_answer(interface, la, a, ttl, now_s)) for a in reachable
+                )
+            except dns8.DNS8Error as exc:
+                self.events.append(str(exc))
+                raise
             answer = Answer(out, ttl, authoritative)
+        if self.prime is not None:
+            for rn in {a[0] for a in reachable if a[0] not in (0, self.rn)}:
+                self.prime(rn, now_s)
         return self._record(client, answer, now_s)
+
+    def _under_signed_zone(self, name: str) -> bool:
+        return any(
+            name == z or name.endswith("." + z)
+            for z in (z.lower().rstrip(".") for z in self.signed_zones)
+        )
+
+    def handle_misuse(self, now_s: float, *, after_s: float = 60.0, at_least: int = 3) -> list[str]:
+        """support8 Section 8: log clients that are given handles and never use them."""
+        found = []
+        for name, pool in self.xlate.pools.items():
+            for client in pool.unused_clients(now_s, after_s=after_s, at_least=at_least):
+                found.append(f"{name} {client}")
+                self.events.append(
+                    f"{client} on {name} never used its handles: it may use 198.18.0.0/15 itself"
+                )
+        return found
 
     def _scoped_unagreed(self, rn: int) -> bool:
         return locator.route_space(rn) is locator.RouteSpace.SCOPED and rn not in self.agreed_scoped

@@ -16,6 +16,7 @@ default), then [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain
 | ipv8-04 | 7.2 | Frames, captures, Wireshark dissector | `pcap04.py` |
 | ipv8-04 | 10.3 | Route Space Protection | `route_space_protection.py` |
 | ipv8-04 | A.1 | Removed and replaced features | `deprecation.py` |
+| ipv8-04 | 4.9, 10.7 | Trust-state operational pattern | `truststate.py` |
 | support8-00 | Part I | ARP8 | `arp8.py` |
 | support8-00 | Part II | ICMPv8, traceroute8 | `icmp8.py` |
 | support8-00 | Part III | Route8 | `route8.py` |
