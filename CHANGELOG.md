@@ -6,6 +6,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Documentation describes draft-04 throughout: Overview, Architecture, Routing (formerly Routing
+  Simulator), Testbed, FAQ and the Python API were rewritten; the CLI Reference lists the -04
+  groups, the tools and the -02 models (with what replaced each) and every example uses
+  `<RN>-<LA>`; `docs/examples.md` is generated from real runs by `scripts/make_examples_md.py`;
+  `.zenodo.json` names draft-thain-ipv8-04.
+- `tests/test_docs_commands.py` runs every `ipv8lab` command in the README and the docs and fails
+  on an unexpected exit status or a -02 notation; `tests/test_docs_python.py` runs every Python
+  block. 31 documented commands failed before (missing files, a `--address` option that does not
+  exist, a literal `[--over4]`, wrong `nat8` arguments).
+- Rich tables are written in the canonical form too; the `Input` row of `addr parse` keeps what
+  was typed.
+
+### Added
+- `ipv8lab capture demo` writes a small `.iv8cap` capture; nothing in the CLI produced one, so the
+  documented `capture read`, `capture info` and `pcap export` had no input.
+
 ### Added
 - CLI for the -04 modules, which had a Python API only: `ipv8lab route8` (VRF names, RD/RT,
   gateways, dispatch and the route display), `acl8` (parse, check a flow against the three

@@ -101,8 +101,8 @@ ICMPv8 uses one's complement checksum (RFC 1071). Header: `!BBHHH` (8 bytes).
 ## draft-thain-ipv8-04: the shim
 
 Revision -04 withdraws the 28-octet header described above. An IPv8 packet is now a **12-octet
-shim followed by a complete, unchanged IPv4 packet** (Section 7.1). `ipv8lab.shim` implements it;
-the rest of the toolkit still uses the -02 header for now.
+shim followed by a complete, unchanged IPv4 packet** (Section 7.1). `ipv8lab.shim` implements it,
+and `ipv8lab.packet` uses it under -04, the default.
 
 ```
  0                   1                   2                   3

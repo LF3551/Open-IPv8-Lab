@@ -14,11 +14,16 @@ from typing import Any
 
 import typer
 from rich.console import Console
+from rich.table import Table
 
 from ipv8lab.dump import canonical_text
 
 
 def canonical_print(console: Console, *objects: object, **kwargs: Any) -> None:
+    for o in objects:
+        if isinstance(o, Table):
+            for column in o.columns:  # the cells of a table are text too
+                column._cells = [canonical_text(c) if isinstance(c, str) else c for c in column._cells]
     console.print(*(canonical_text(o) if isinstance(o, str) else o for o in objects), **kwargs)
 
 

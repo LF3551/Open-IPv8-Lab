@@ -56,7 +56,7 @@ See [Examples](examples.md) for 10 step-by-step walkthroughs.
 - **Companion Protocols** — WHOIS8, NetLog8, OSPF8, IS-IS8, WiFi8, SNMPv8
 - **Tooling** — PCAP export, traceroute8, fuzzer, TUI dashboard, benchmarks
 
-Browse the full [CLI Reference](cli-reference.md) for all 36 commands, and [draft-04](draft-04.md) for the module map.
+Browse the full [CLI Reference](cli-reference.md) for all 43 commands, and [draft-04](draft-04.md) for the module map.
 
 ---
 

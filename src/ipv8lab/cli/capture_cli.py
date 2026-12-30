@@ -85,3 +85,20 @@ def capture_info(
         duration_ms = (packets[-1][0] - packets[0][0]) / 1_000_000
         table.add_row("Duration", f"{duration_ms:.3f} ms")
     canonical_print(console, table)
+
+
+@app.command("demo")
+def capture_demo(
+    output: str = typer.Option("trace.iv8cap", "-o", "--output", help="Where to write the capture."),
+) -> None:
+    """Write a small .iv8cap capture: a request and its reply between two Route Numbers."""
+    from ipv8lab.address import IPv8Address
+    from ipv8lab.packet import IPv8Packet
+
+    a, b = IPv8Address.parse("64496-10.0.1.1"), IPv8Address.parse("64497-10.0.1.100")
+    cap = PacketCapture()
+    cap.start()
+    for src, dst, payload in ((a, b, b"request"), (b, a, b"reply"), (a, b, b"ack")):
+        cap.capture(IPv8Packet(src=src, dst=dst, payload=payload))
+    cap.save(output)
+    canonical_print(console, f"[green]Wrote {cap.count} packets to {output}[/green]")

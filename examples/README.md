@@ -8,9 +8,9 @@ Sample configs, scripts, and data for Open-IPv8-Lab.
 
 | File | Description | Used by |
 |------|-------------|---------|
-| [`two_asn_demo.yaml`](two_asn_demo.yaml) | Two-ASN network topology — 2 hosts, 2 routers, inter-AS routing | `ipv8lab route simulate --config` |
-| [`three_asn_mesh.yaml`](three_asn_mesh.yaml) | Three-ASN triangle mesh — 3 hosts, 3 routers, full-mesh peering | `ipv8lab route simulate --config` |
-| [`address_examples.txt`](address_examples.txt) | Sample IPv8 addresses in ASN dot notation and full 8-octet format | Reference |
+| [`two_asn_demo.yaml`](two_asn_demo.yaml) | Two Route Numbers: 2 hosts, 2 routers | `ipv8lab route simulate --config` |
+| [`three_asn_mesh.yaml`](three_asn_mesh.yaml) | Three Route Numbers in a triangle mesh | `ipv8lab route simulate --config` |
+| [`address_examples.txt`](address_examples.txt) | Sample addresses: `<RN>-<LA>` locators first, then the -02 notations accepted on input | Reference |
 | [`packet_demo.py`](packet_demo.py) | Build and parse an IPv8 packet using the Python API | `python examples/packet_demo.py` |
 | [`routing_demo.py`](routing_demo.py) | Run a routing simulation programmatically (loads `two_asn_demo.yaml`) | `python examples/routing_demo.py` |
 | [`udp_demo.py`](udp_demo.py) | Async UDP transport demo — nodes exchange packets over localhost sockets | `python examples/udp_demo.py` |
@@ -25,12 +25,12 @@ network:
 
 nodes:
   - name: <host-name>
-    address: <ASN.a.b.c.d>    # IPv8 address in ASN dot notation
+    address: <RN>-<LA>         # e.g. 64496-192.0.2.1 (the -02 notations are accepted too)
     type: host
 
 routers:
   - name: <router-name>
-    asn: <ASN>                 # 32-bit Autonomous System Number
+    asn: <RN>                  # the router's Route Number
 
 links:
   - from: <node-or-router>
@@ -38,7 +38,7 @@ links:
 
 routes:
   - router: <router-name>
-    destination_prefix: "<p1.p2.p3.p4>"   # 4-octet routing prefix
+    destination_prefix: "<r.r.r.r>"   # a Route Number as four octets
     next_hop: <router-name>
     interface: <interface-name>
 ```
@@ -46,10 +46,10 @@ routes:
 ## Quick run
 
 ```bash
-# Route simulation with two ASNs
+# Route simulation (the -02 two-tier model; Route8 is `ipv8lab route8 demo`)
 ipv8lab route simulate --config examples/two_asn_demo.yaml
 
-# Route simulation with three-ASN mesh
+# Three Route Numbers in a mesh
 ipv8lab route simulate --config examples/three_asn_mesh.yaml
 
 # Python scripts

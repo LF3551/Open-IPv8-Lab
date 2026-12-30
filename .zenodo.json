@@ -1,6 +1,6 @@
 {
   "title": "Open-IPv8-Lab: Experimental IPv8 Toolkit",
-  "description": "Userspace toolkit for experimenting with Internet Protocol Version 8 (draft-thain-ipv8-02). Provides CLI-driven address management, packet construction, routing simulation, and protocol conformance testing in a pure-Python environment.",
+  "description": "Userspace toolkit for experimenting with Internet Protocol Version 8: draft-thain-ipv8-04 and its companion drafts draft-thain-support8-00, draft-thain-zoneserver-00 and draft-thain-routing-protocols-00, with the earlier draft-thain-ipv8-02 behaviour available. Route Number and Local Address addressing, the shim and 8-over-4, Route8, ACL8, DNS8, pseudowires, XLATE8 and the Zone Server, BGP8 and BGP8x, in a pure-Python environment with a CLI, captures for Wireshark and a test suite mapped to every normative sentence of the drafts.",
   "upload_type": "software",
   "license": {
     "id": "Apache-2.0"
@@ -18,12 +18,18 @@
     "protocol",
     "routing",
     "simulation",
+    "draft-thain-ipv8-04",
     "draft-thain-ipv8-02"
   ],
   "related_identifiers": [
     {
       "identifier": "https://github.com/LF3551/Open-IPv8-Lab",
       "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://datatracker.ietf.org/doc/draft-thain-ipv8/",
+      "relation": "references",
       "scheme": "url"
     },
     {
