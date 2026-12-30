@@ -17,9 +17,10 @@ Closes #
 
 ## Validation
 
-- [ ] `pytest -v` passes
+- [ ] `pytest` and `pytest --draft 02` pass (draft-04 is the default)
 - [ ] `ruff check src/ tests/` passes
-- [ ] `mypy src/` passes (when relevant)
+- [ ] `mypy src/ipv8lab --ignore-missing-imports` passes
+- [ ] `mkdocs build --strict` passes (when docs changed)
 - [ ] Added/updated tests for new behavior
 - [ ] Updated docs/examples for user-facing changes
 

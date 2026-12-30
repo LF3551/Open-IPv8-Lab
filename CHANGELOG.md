@@ -435,7 +435,7 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 ### Changed
 - Test count: 1160 → 1827
 
-## [0.10.0] — 2026-05-14
+## 0.10.0 — 2026-05-14
 
 ### Added
 - End-to-end integration scenario (DHCP8 → OAuth8 → ACL8 → routing)
@@ -451,7 +451,7 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 ### Changed
 - Test count: 680 → 988
 
-## [0.9.0] — 2026-05-14
+## 0.9.0 — 2026-05-14
 
 ### Added
 - Cost Factor (CF) metric simulation per §1.6
@@ -464,7 +464,7 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 ### Changed
 - Test count: 498 → 680
 
-## [0.8.0] — 2026-05-14
+## 0.8.0 — 2026-05-14
 
 ### Added
 - Address class classification per §4
@@ -484,7 +484,7 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 ### Changed
 - Test count: 320 → 498
 
-## [0.7.0] — 2026-05-14
+## 0.7.0 — 2026-05-14
 
 ### Added
 - Multi-hop mesh topologies with cycle detection
@@ -497,14 +497,14 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 ### Changed
 - Test count: 200 → 320
 
-## [0.6.0] — 2026-05-14
+## 0.6.0 — 2026-05-14
 
 ### Added
 - Packet hex dump utility — `ipv8lab packet dump`
 - JSON output mode (`--json` flag) on all commands
 - Mypy type checking in CI
 
-## [0.5.0] — 2026-05-14
+## 0.5.0 — 2026-05-14
 
 ### Added
 - UDP framing protocol (magic + length)
@@ -512,21 +512,21 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 - UDP node runner with forwarding — `ipv8lab udp run`
 - UDP demo example
 
-## [0.4.0] — 2026-05-14
+## 0.4.0 — 2026-05-14
 
 ### Added
 - Node and Router abstractions for local testbed
 - Two-ASN demo scenario
 - Packet tracing through simulated networks
 
-## [0.3.0] — 2026-05-14
+## 0.3.0 — 2026-05-14
 
 ### Added
 - Route table and route lookup
 - YAML config loader for network topologies
 - Routing simulation — `ipv8lab route simulate`
 
-## [0.2.0] — 2026-05-14
+## 0.2.0 — 2026-05-14
 
 ### Added
 - IPv8 packet structure (28-byte header)
@@ -534,7 +534,7 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 - CRC32 checksum
 - CLI command — `ipv8lab packet`
 
-## [0.1.0] — 2026-05-14
+## 0.1.0 — 2026-05-14
 
 ### Added
 - IPv8Address class
@@ -542,15 +542,13 @@ routing-protocols-00) by default. The -02 behaviour stays available with `--draf
 - Address validation
 - CLI command — `ipv8lab addr`
 
+[Unreleased]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.13.0...v0.20.0
+[0.13.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.9...v0.13.0
+[0.12.9]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.8...v0.12.9
+[0.12.8]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.7...v0.12.8
+[0.12.7]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.6...v0.12.7
+[0.12.6]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.5...v0.12.6
+[0.12.5]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.12.0...v0.12.5
 [0.12.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.11.0...v0.12.0
-[0.11.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.10.0...v0.11.0
-[0.10.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.5.0...v0.6.0
-[0.5.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/LF3551/Open-IPv8-Lab/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/LF3551/Open-IPv8-Lab/releases/tag/v0.1.0
+[0.11.0]: https://github.com/LF3551/Open-IPv8-Lab/releases/tag/v0.11.0
