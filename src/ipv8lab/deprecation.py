@@ -72,6 +72,60 @@ CHANGES: dict[str, Change] = {
         "(draft-thain-support8-00 Part I).",
         "ipv8lab.arp8",
     ),
+    "zone": Change(
+        "The -02 Zone Server model (Section 1.3: OAuth8 cache with HS256 tokens, the -02 ACL8 engine)",
+        "replaced",
+        "draft-thain-zoneserver-00 specifies the Zone Server; it MUST NOT accept tokens signed with a "
+        "symmetric key (Section 8.1).",
+        "ipv8lab zs (pair, admission, EdDSA tokens, configuration)",
+    ),
+    "xlate8": Change(
+        "The -02 XLATE8 north-south flow (Section 1.4)",
+        "replaced",
+        "zoneserver-00 Section 5 defines XLATE8: native, 4-to-8, 8-to-4, 8-to-8 and 8-over-IPv4.",
+        "ipv8lab zs xlate8",
+    ),
+    "xlate8lb": Change(
+        "The -02 XLATE8 even/odd load balancing (Section 15.1)",
+        "replaced",
+        "The even/odd pair is the Zone Server pair of zoneserver-00 Section 4.",
+        "ipv8lab zs pair",
+    ),
+    "bgp8": Change(
+        "The -02 BGP8 path selection with the -02 Cost Factor (Section 8.4)",
+        "replaced",
+        "routing-protocols-00 splits BGP8 (Part I) from BGP8x with CFv1 and Sun Tzu (Part II).",
+        "ipv8lab bgp8 encode|rov (Part I), ipv8lab bgp8x (Part II)",
+    ),
+    "cf": Change(
+        "The -02 Cost Factor dashboard (Section 1.6, normalised weights)",
+        "replaced",
+        "CFv1 is defined in routing-protocols-00 Section 4.2.",
+        "ipv8lab bgp8x cf",
+    ),
+    "route": Change(
+        "The -02 two-tier routing simulator (Sections 8.7, 8.8)",
+        "replaced",
+        "-04 has no two-tier routing: the Route Number selects the table (support8 Part III).",
+        "ipv8lab route8",
+    ),
+    "rineprot": Change(
+        "RINE prefix protection for 100.r.r.r (-02 Section 19.3)",
+        "replaced",
+        "RINE moved to 200.r.r.r; route-space rules cover it (-04 Section 10.3).",
+        "ipv8lab spaceprot",
+    ),
+    "ilinkprot": Change(
+        "Interior link protection for 222.0.0.0/8 (-02 Section 19.4)",
+        "replaced",
+        "222.r.r.r is the scoped route space (-04 Sections 4.2, 10.3).",
+        "ipv8lab spaceprot",
+    ),
+    "vpc": Change(
+        "The cloud provider VPC model (-02 Section 17)",
+        "removed",
+        "-04 has no cloud VPC section.",
+    ),
     "pvrst": Change(
         "PVRST for Zone Server pairs (-02 Section 17.4)",
         "removed",

@@ -15,6 +15,8 @@ from ipv8lab.draft import DRAFT_HELP, Draft, address_view_04, input_format, reso
 from ipv8lab.dump import address_summary
 from ipv8lab.errors import IPv8LabError
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -34,7 +36,7 @@ def parse_address(
     try:
         addr = IPv8Address.parse(address)
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if resolve(draft) is Draft.D04:
@@ -42,7 +44,7 @@ def parse_address(
         return
 
     if as_json:
-        console.print(json.dumps(address_summary(address), indent=2))
+        canonical_print(console, json.dumps(address_summary(address), indent=2))
         return
 
     fmt = input_format(address)
@@ -63,13 +65,13 @@ def parse_address(
     elif addr.is_internal_zone():
         table.add_row("Type", "Internal zone")
 
-    console.print(table)
+    canonical_print(console, table)
 
 
 def _show_address_04(text: str, addr: IPv8Address, *, as_json: bool, asn_simplification: bool) -> None:
     view = address_view_04(addr, asn_simplification=asn_simplification)
     if as_json:
-        console.print(json.dumps({"input": text, "format": input_format(text), "draft": "04", **view}, indent=2))
+        canonical_print(console, json.dumps({"input": text, "format": input_format(text), "draft": "04", **view}, indent=2))
         return
     table = Table(show_header=False, box=None, pad_edge=False)
     table.add_column(style="bold cyan", min_width=20)
@@ -83,7 +85,7 @@ def _show_address_04(text: str, addr: IPv8Address, *, as_json: bool, asn_simplif
     table.add_row("RN block", f"{view['rn_block']} ({view['rn_block_status']})")
     if "note" in view:
         table.add_row("Note", view["note"])
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("encode-asn")
@@ -92,7 +94,7 @@ def encode_asn(asn: int = typer.Argument(help="ASN value (0-4294967295).")) -> N
     try:
         prefix = asn_to_prefix_str(asn)
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     table = Table(show_header=False, box=None, pad_edge=False)
@@ -100,7 +102,7 @@ def encode_asn(asn: int = typer.Argument(help="ASN value (0-4294967295).")) -> N
     table.add_column()
     table.add_row("ASN", str(asn))
     table.add_row("Routing prefix", prefix)
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("decode-prefix")
@@ -111,7 +113,7 @@ def decode_prefix(
     try:
         asn = prefix_str_to_asn(prefix)
     except (IPv8LabError, ValueError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     table = Table(show_header=False, box=None, pad_edge=False)
@@ -119,4 +121,4 @@ def decode_prefix(
     table.add_column()
     table.add_row("Routing prefix", prefix)
     table.add_row("ASN", str(asn))
-    console.print(table)
+    canonical_print(console, table)

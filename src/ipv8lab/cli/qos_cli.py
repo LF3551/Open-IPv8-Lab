@@ -20,6 +20,8 @@ from ipv8lab.qos import (
     classify,
 )
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -34,7 +36,7 @@ def _reset() -> None:
 
 def _get_shaper() -> TrafficShaper:
     if _shaper is None:
-        console.print("[red]Error:[/red] Shaper not initialized. Run 'init' first.")
+        canonical_print(console, "[red]Error:[/red] Shaper not initialized. Run 'init' first.")
         raise typer.Exit(1)
     return _shaper
 
@@ -49,15 +51,15 @@ def cmd_init(
     policy_map = {"priority": QoSPolicy.PRIORITY, "wfq": QoSPolicy.WFQ, "fifo": QoSPolicy.FIFO}
     qp = policy_map.get(policy.lower())
     if qp is None:
-        console.print(f"[red]Error:[/red] Invalid policy '{policy}'. Use: priority, wfq, fifo.")
+        canonical_print(console, f"[red]Error:[/red] Invalid policy '{policy}'. Use: priority, wfq, fifo.")
         raise typer.Exit(1)
 
     _shaper = TrafficShaper(policy=qp)
 
     if as_json:
-        typer.echo(json.dumps({"status": "initialized", "policy": qp.name}, indent=2))
+        canonical_echo(json.dumps({"status": "initialized", "policy": qp.name}, indent=2))
     else:
-        console.print(f"[green]✓[/green] QoS shaper initialized (policy={qp.name})")
+        canonical_print(console, f"[green]✓[/green] QoS shaper initialized (policy={qp.name})")
 
 
 @app.command("configure")
@@ -74,15 +76,15 @@ def cmd_configure(
     try:
         traffic_class = TrafficClass[tc.upper()]
     except KeyError:
-        console.print(f"[red]Error:[/red] Unknown class '{tc}'. Use: {', '.join(c.name for c in TrafficClass)}")
+        canonical_print(console, f"[red]Error:[/red] Unknown class '{tc}'. Use: {', '.join(c.name for c in TrafficClass)}")
         raise typer.Exit(1)
 
     shaper.configure_class(traffic_class, rate_bps=rate, burst_bytes=burst, weight=weight, max_queue=max_queue)
 
     if as_json:
-        typer.echo(json.dumps(shaper.class_stats(traffic_class).to_dict(), indent=2))
+        canonical_echo(json.dumps(shaper.class_stats(traffic_class).to_dict(), indent=2))
     else:
-        console.print(f"[green]✓[/green] Configured {traffic_class.name}: rate={rate}bps weight={weight}")
+        canonical_print(console, f"[green]✓[/green] Configured {traffic_class.name}: rate={rate}bps weight={weight}")
 
 
 @app.command("classify")
@@ -97,7 +99,7 @@ def cmd_classify(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = IPv8Packet(src=src_addr, dst=dst_addr, tos=tos, payload=b"qos-test")
@@ -105,14 +107,14 @@ def cmd_classify(
     dscp = (tos >> 2) & 0x3F
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "tos": tos,
             "dscp": dscp,
             "traffic_class": tc.name,
             "priority": int(tc),
         }, indent=2))
     else:
-        console.print(f"  TOS={tos} → DSCP={dscp} → class={tc.name} (priority={int(tc)})")
+        canonical_print(console, f"  TOS={tos} → DSCP={dscp} → class={tc.name} (priority={int(tc)})")
 
 
 @app.command("enqueue")
@@ -129,7 +131,7 @@ def cmd_enqueue(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = IPv8Packet(src=src_addr, dst=dst_addr, tos=tos, payload=b"qos-test")
@@ -139,13 +141,13 @@ def cmd_enqueue(
             accepted += 1
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "enqueued": accepted,
             "dropped": count - accepted,
             "queue_depth": shaper.queue_depth,
         }, indent=2))
     else:
-        console.print(
+        canonical_print(console, 
             f"[green]✓[/green] Enqueued {accepted}/{count} — "
             f"dropped={count - accepted} queue={shaper.queue_depth}"
         )
@@ -172,14 +174,14 @@ def cmd_dequeue(
         })
 
     if as_json:
-        typer.echo(json.dumps({"dequeued": len(results), "packets": results}, indent=2))
+        canonical_echo(json.dumps({"dequeued": len(results), "packets": results}, indent=2))
     else:
         if not results:
-            console.print("[dim]Queue empty.[/dim]")
+            canonical_print(console, "[dim]Queue empty.[/dim]")
         else:
             for r in results:
-                console.print(f"  {r['src']}→{r['dst']} class={r['class']} tos={r['tos']}")
-            console.print(f"[green]✓[/green] Dequeued {len(results)} packet(s)")
+                canonical_print(console, f"  {r['src']}→{r['dst']} class={r['class']} tos={r['tos']}")
+            canonical_print(console, f"[green]✓[/green] Dequeued {len(results)} packet(s)")
 
 
 @app.command("status")
@@ -190,21 +192,21 @@ def cmd_status(
     shaper = _get_shaper()
 
     if as_json:
-        typer.echo(json.dumps(shaper.to_dict(), indent=2))
+        canonical_echo(json.dumps(shaper.to_dict(), indent=2))
         return
 
     s = shaper.stats()
-    console.print(f"[bold]QoS Shaper[/bold] (policy={shaper.policy.name})")
-    console.print(f"  Enqueued:  {s.total_enqueued}")
-    console.print(f"  Dequeued:  {s.total_dequeued}")
-    console.print(f"  Dropped:   {s.total_dropped}")
-    console.print(f"  Shaped:    {s.total_shaped}")
-    console.print(f"  Queue:     {s.queue_depth}")
+    canonical_print(console, f"[bold]QoS Shaper[/bold] (policy={shaper.policy.name})")
+    canonical_print(console, f"  Enqueued:  {s.total_enqueued}")
+    canonical_print(console, f"  Dequeued:  {s.total_dequeued}")
+    canonical_print(console, f"  Dropped:   {s.total_dropped}")
+    canonical_print(console, f"  Shaped:    {s.total_shaped}")
+    canonical_print(console, f"  Queue:     {s.queue_depth}")
 
     lengths = shaper.get_queue_lengths()
     non_empty = {k: v for k, v in lengths.items() if v > 0}
     if non_empty:
-        console.print(f"  Queues:    {non_empty}")
+        canonical_print(console, f"  Queues:    {non_empty}")
 
 
 @app.command("queues")
@@ -216,7 +218,7 @@ def cmd_queues(
     configs = shaper.all_class_stats()
 
     if as_json:
-        typer.echo(json.dumps([c.to_dict() for c in configs], indent=2))
+        canonical_echo(json.dumps([c.to_dict() for c in configs], indent=2))
         return
 
     table = Table(title="QoS Class Queues", box=None)
@@ -234,7 +236,7 @@ def cmd_queues(
             c.traffic_class.name, str(c.weight), rate_s,
             str(q_len), str(c.enqueue_count), str(c.dequeue_count), str(c.drop_count),
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("demo")
@@ -313,13 +315,13 @@ def cmd_demo(
     })
 
     if as_json:
-        typer.echo(json.dumps({"scenarios": results}, indent=2))
+        canonical_echo(json.dumps({"scenarios": results}, indent=2))
         return
 
     for r in results:
-        console.print(f"\n[bold cyan]━━━ {str(r['scenario']).upper()} ━━━[/bold cyan]")
+        canonical_print(console, f"\n[bold cyan]━━━ {str(r['scenario']).upper()} ━━━[/bold cyan]")
         for k, v in r.items():
             if k == "scenario":
                 continue
-            console.print(f"  {k}: {v}")
-    console.print("\n[green]✓[/green] QoS demo complete")
+            canonical_print(console, f"  {k}: {v}")
+    canonical_print(console, "\n[green]✓[/green] QoS demo complete")

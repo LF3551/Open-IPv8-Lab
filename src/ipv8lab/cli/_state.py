@@ -29,6 +29,7 @@ STATEFUL: dict[str, tuple[str, tuple[str, ...]]] = {
     "bgp8": ("ipv8lab.cli.bgp8_cli", ("_selector",)),
     "cf": ("ipv8lab.cli.cf_dashboard_cli", ("_state",)),
     "cgnat": ("ipv8lab.cli.cgnat_cli", ("_engine",)),
+    "trust": ("ipv8lab.cli.trust_cli", ("_stores",)),
     "vpc": ("ipv8lab.cli.cloud_vpc_cli", ("_fabric",)),
     "docker": ("ipv8lab.cli.docker_cli", ("_testbed",)),
     "fuzz": ("ipv8lab.cli.fuzzer_cli", ("_fuzzer",)),

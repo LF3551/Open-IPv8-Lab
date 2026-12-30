@@ -8,13 +8,22 @@ from __future__ import annotations
 import json
 
 import typer
+
+from ipv8lab import deprecation
 from rich.console import Console
 from rich.table import Table
 
 from ipv8lab.cf_dashboard import CFDashboardState, create_demo_state, run_cf_dashboard
 from ipv8lab.cost_factor import CFComponents
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("cf")
 console = Console()
 
 # Module-level state
@@ -38,10 +47,10 @@ def init_state(
     _state = CFDashboardState(intrazone_cf=intrazone_cf)
 
     if as_json:
-        typer.echo(json.dumps({"status": "initialized", "intrazone_cf": intrazone_cf}, indent=2))
+        canonical_echo(json.dumps({"status": "initialized", "intrazone_cf": intrazone_cf}, indent=2))
         return
 
-    console.print(f"[green]✓[/green] CF dashboard state initialized (intrazone_cf={intrazone_cf})")
+    canonical_print(console, f"[green]✓[/green] CF dashboard state initialized (intrazone_cf={intrazone_cf})")
 
 
 @app.command("add-path")
@@ -70,7 +79,7 @@ def add_path(
             geographic=geographic,
         )
     except ValueError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     path_tuple = [int(a) for a in as_path.split(",") if a.strip()] if as_path else []
@@ -83,10 +92,10 @@ def add_path(
     )
 
     if as_json:
-        typer.echo(json.dumps(entry.to_dict(), indent=2))
+        canonical_echo(json.dumps(entry.to_dict(), indent=2))
         return
 
-    console.print(f"[green]✓[/green] Path [bold]{path_id}[/bold] added (CF={entry.cf_value})")
+    canonical_print(console, f"[green]✓[/green] Path [bold]{path_id}[/bold] added (CF={entry.cf_value})")
 
 
 @app.command("remove-path")
@@ -99,13 +108,13 @@ def remove_path(
     ok = state.remove_path(path_id)
 
     if as_json:
-        typer.echo(json.dumps({"removed": ok, "path_id": path_id}, indent=2))
+        canonical_echo(json.dumps({"removed": ok, "path_id": path_id}, indent=2))
         return
 
     if ok:
-        console.print(f"[green]✓[/green] Path {path_id} removed")
+        canonical_print(console, f"[green]✓[/green] Path {path_id} removed")
     else:
-        console.print(f"[yellow]![/yellow] Path {path_id} not found")
+        canonical_print(console, f"[yellow]![/yellow] Path {path_id} not found")
 
 
 @app.command("rank")
@@ -117,11 +126,11 @@ def rank_paths(
     ranked = state.ranked_paths()
 
     if as_json:
-        typer.echo(json.dumps([p.to_dict() for p in ranked], indent=2))
+        canonical_echo(json.dumps([p.to_dict() for p in ranked], indent=2))
         return
 
     if not ranked:
-        console.print("[dim]No paths configured.[/dim]")
+        canonical_print(console, "[dim]No paths configured.[/dim]")
         return
 
     table = Table(title="Path Ranking (by CF_total)", box=None)
@@ -140,7 +149,7 @@ def rank_paths(
             str(p.as_path), str(p.cf_value),
             str(p.accumulated_cf), anomaly,
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("best")
@@ -152,16 +161,16 @@ def show_best(
     best = state.best_path()
 
     if as_json:
-        typer.echo(json.dumps(best.to_dict() if best else None, indent=2))
+        canonical_echo(json.dumps(best.to_dict() if best else None, indent=2))
         return
 
     if best is None:
-        console.print("[dim]No paths configured.[/dim]")
+        canonical_print(console, "[dim]No paths configured.[/dim]")
         return
 
-    console.print(f"[bold green]Best path:[/bold green] {best.path_id}")
-    console.print(f"  Origin: AS{best.origin_asn}")
-    console.print(f"  CF: {best.cf_value} (accumulated: {best.accumulated_cf})")
+    canonical_print(console, f"[bold green]Best path:[/bold green] {best.path_id}")
+    canonical_print(console, f"  Origin: AS{best.origin_asn}")
+    canonical_print(console, f"  CF: {best.cf_value} (accumulated: {best.accumulated_cf})")
 
 
 @app.command("anomalies")
@@ -173,11 +182,11 @@ def show_anomalies(
     anom = state.anomalies()
 
     if as_json:
-        typer.echo(json.dumps([p.to_dict() for p in anom], indent=2))
+        canonical_echo(json.dumps([p.to_dict() for p in anom], indent=2))
         return
 
     if not anom:
-        console.print("[green]No anomalies detected.[/green]")
+        canonical_print(console, "[green]No anomalies detected.[/green]")
         return
 
     table = Table(title="CF Anomalies", box=None)
@@ -191,7 +200,7 @@ def show_anomalies(
     for p in anom:
         min_rtt = round(2 * physics_floor_ms(p.distance_km), 2)
         table.add_row(p.path_id, str(p.distance_km), str(p.measured_rtt_ms), str(min_rtt))
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("benchmarks")
@@ -204,7 +213,7 @@ def run_bench(
     results = state.run_benchmarks(iterations)
 
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {
                 "name": b.name, "iterations": b.iterations,
                 "ops_per_second": round(b.ops_per_second, 1),
@@ -222,7 +231,7 @@ def run_bench(
 
     for b in results:
         table.add_row(b.name, str(b.iterations), f"{b.ops_per_second:,.1f}", f"{b.us_per_op:.2f}")
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("status")
@@ -234,7 +243,7 @@ def show_status(
     data = state.summary()
 
     if as_json:
-        typer.echo(json.dumps(data, indent=2))
+        canonical_echo(json.dumps(data, indent=2))
         return
 
     table = Table(title="CF Dashboard Status", show_header=False, box=None)
@@ -246,7 +255,7 @@ def show_status(
     table.add_row("Best CF_total", str(data["best_cf_total"]) if data["best_cf_total"] is not None else "-")
     table.add_row("Anomalies", str(data["anomalies"]))
     table.add_row("Benchmarks run", "Yes" if data["benchmarks_run"] else "No")
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("serve")
@@ -259,7 +268,7 @@ def serve(
     global _state
     if demo:
         _state = create_demo_state()
-        console.print("[bold green]Demo data loaded[/bold green]")
+        canonical_print(console, "[bold green]Demo data loaded[/bold green]")
     state = _ensure_state()
     run_cf_dashboard(state, host=host, port=port)
 
@@ -274,13 +283,13 @@ def run_demo(
     state = _state
 
     if as_json:
-        typer.echo(json.dumps(state.to_dict(), indent=2))
+        canonical_echo(json.dumps(state.to_dict(), indent=2))
         return
 
-    console.print("[bold]CF Dashboard Demo[/bold]")
+    canonical_print(console, "[bold]CF Dashboard Demo[/bold]")
     ranked = state.ranked_paths()
     for i, p in enumerate(ranked, 1):
         icon = "[red]⚠[/red]" if p.anomaly else "[green]✓[/green]"
-        console.print(f"  #{i} {icon} {p.path_id} — CF={p.cf_value}, acc={p.accumulated_cf}")
-    console.print()
-    console.print(f"[bold]{state.path_count} paths, {len(state.anomalies())} anomaly(ies)[/bold]")
+        canonical_print(console, f"  #{i} {icon} {p.path_id} — CF={p.cf_value}, acc={p.accumulated_cf}")
+    canonical_print(console, )
+    canonical_print(console, f"[bold]{state.path_count} paths, {len(state.anomalies())} anomaly(ies)[/bold]")

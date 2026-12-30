@@ -92,6 +92,18 @@ COMMANDS = [
     ["zone", "status"],
     ["cgnat", "init"],
     ["ilinkprot", "bgp8", "64496.222.0.0.1"],
+    ["arp8", "discover", "64496.10.0.0.1"],
+    ["ilink", "validate", "64496.222.0.0.1"],
+    ["ilink", "summary", "64496", "--json"],
+    ["route8", "demo"],
+    ["acl8", "demo"],
+    ["zs", "xlate8"],
+    ["zs", "pair"],
+    ["bgp8x", "suntzu-demo"],
+    ["bgp8", "encode", "1115169-10.10.8.0/24"],
+    ["spaceprot", "adv", "127.1.1.1"],
+    ["traceroute", "support8"],
+    ["pcap", "demo", "-o", "/dev/null"],
 ]
 
 

@@ -6,6 +6,8 @@
 from pathlib import Path
 
 import typer
+
+from ipv8lab import deprecation
 from rich.console import Console
 
 from ipv8lab.errors import IPv8LabError
@@ -14,6 +16,11 @@ from ipv8lab.simulator import NetworkSimulator
 from ipv8lab.cli._output import canonical_print
 
 app = typer.Typer(no_args_is_help=True)
+
+
+@app.callback()
+def _draft04_notice() -> None:
+    deprecation.cli_notice_if_04("route")
 console = Console()
 
 

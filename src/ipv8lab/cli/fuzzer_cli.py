@@ -18,6 +18,8 @@ from ipv8lab.fuzzer import (
     FuzzTarget,
 )
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -44,13 +46,13 @@ def cmd_run(
     try:
         strat = FuzzStrategy(strategy)
     except ValueError:
-        console.print(f"[red]Error:[/red] Invalid strategy '{strategy}'.")
+        canonical_print(console, f"[red]Error:[/red] Invalid strategy '{strategy}'.")
         raise typer.Exit(1)
 
     try:
         tgt = FuzzTarget(target)
     except ValueError:
-        console.print(f"[red]Error:[/red] Invalid target '{target}'.")
+        canonical_print(console, f"[red]Error:[/red] Invalid target '{target}'.")
         raise typer.Exit(1)
 
     config = FuzzConfig(count=count, seed=seed, strategies=[strat], target=tgt)
@@ -58,23 +60,23 @@ def cmd_run(
     result = _fuzzer.run(count=count, target=tgt)
 
     if as_json:
-        typer.echo(json.dumps(result.to_dict(), indent=2))
+        canonical_echo(json.dumps(result.to_dict(), indent=2))
         return
 
-    console.print("\n[bold cyan]━━━ Fuzzer Results ━━━[/bold cyan]")
-    console.print(f"  Seed:         {_fuzzer.seed}")
-    console.print(f"  Cases:        {result.total_cases}")
-    console.print(f"  Crashes:      {result.crashes}")
-    console.print(f"  Errors:       {result.errors}")
-    console.print(f"  Success rate: {result.success_rate:.1%}")
+    canonical_print(console, "\n[bold cyan]━━━ Fuzzer Results ━━━[/bold cyan]")
+    canonical_print(console, f"  Seed:         {_fuzzer.seed}")
+    canonical_print(console, f"  Cases:        {result.total_cases}")
+    canonical_print(console, f"  Crashes:      {result.crashes}")
+    canonical_print(console, f"  Errors:       {result.errors}")
+    canonical_print(console, f"  Success rate: {result.success_rate:.1%}")
 
     if result.findings:
-        console.print(f"\n[bold]Findings ({len(result.findings)}):[/bold]")
+        canonical_print(console, f"\n[bold]Findings ({len(result.findings)}):[/bold]")
         for f in result.findings[:10]:
             color = {"critical": "red", "high": "red", "medium": "yellow", "low": "blue", "info": "dim"}.get(f.severity.value, "white")
-            console.print(f"  [{color}]{f.severity.value.upper()}[/{color}] #{f.case_id}: {f.description}")
+            canonical_print(console, f"  [{color}]{f.severity.value.upper()}[/{color}] #{f.case_id}: {f.description}")
     else:
-        console.print("\n[green]✓[/green] No findings — parser handled all cases gracefully")
+        canonical_print(console, "\n[green]✓[/green] No findings — parser handled all cases gracefully")
 
 
 @app.command("generate")
@@ -90,7 +92,7 @@ def cmd_generate(
     try:
         strat = FuzzStrategy(strategy)
     except ValueError:
-        console.print(f"[red]Error:[/red] Invalid strategy '{strategy}'.")
+        canonical_print(console, f"[red]Error:[/red] Invalid strategy '{strategy}'.")
         raise typer.Exit(1)
 
     config = FuzzConfig(count=count, seed=seed, strategies=[strat])
@@ -99,14 +101,14 @@ def cmd_generate(
 
     if as_json:
         cases_data = [c.to_dict() for c in result.cases]
-        typer.echo(json.dumps({"count": len(cases_data), "seed": _fuzzer.seed, "cases": cases_data}, indent=2))
+        canonical_echo(json.dumps({"count": len(cases_data), "seed": _fuzzer.seed, "cases": cases_data}, indent=2))
         return
 
-    console.print(f"[green]✓[/green] Generated {len(result.cases)} fuzz cases (seed={_fuzzer.seed})")
+    canonical_print(console, f"[green]✓[/green] Generated {len(result.cases)} fuzz cases (seed={_fuzzer.seed})")
     for c in result.cases[:5]:
-        console.print(f"  #{c.case_id}: {c.strategy.value} ({len(c.raw_bytes)} bytes) {c.mutations[0] if c.mutations else ''}")
+        canonical_print(console, f"  #{c.case_id}: {c.strategy.value} ({len(c.raw_bytes)} bytes) {c.mutations[0] if c.mutations else ''}")
     if len(result.cases) > 5:
-        console.print(f"  ... and {len(result.cases) - 5} more")
+        canonical_print(console, f"  ... and {len(result.cases) - 5} more")
 
 
 @app.command("strategies")
@@ -117,12 +119,12 @@ def cmd_strategies(
     strategies = [{"id": s.value, "name": s.value.replace("_", " ").title()} for s in FuzzStrategy]
 
     if as_json:
-        typer.echo(json.dumps({"strategies": strategies}, indent=2))
+        canonical_echo(json.dumps({"strategies": strategies}, indent=2))
         return
 
-    console.print("[bold]Available strategies:[/bold]")
+    canonical_print(console, "[bold]Available strategies:[/bold]")
     for s in strategies:
-        console.print(f"  • {s['id']}")
+        canonical_print(console, f"  • {s['id']}")
 
 
 @app.command("targets")
@@ -133,12 +135,12 @@ def cmd_targets(
     targets = [{"id": t.value, "name": t.value.replace("_", " ").title()} for t in FuzzTarget]
 
     if as_json:
-        typer.echo(json.dumps({"targets": targets}, indent=2))
+        canonical_echo(json.dumps({"targets": targets}, indent=2))
         return
 
-    console.print("[bold]Available targets:[/bold]")
+    canonical_print(console, "[bold]Available targets:[/bold]")
     for t in targets:
-        console.print(f"  • {t['id']}")
+        canonical_print(console, f"  • {t['id']}")
 
 
 @app.command("demo")
@@ -175,7 +177,7 @@ def cmd_demo(
     })
 
     if as_json:
-        typer.echo(json.dumps({"demo_results": results}, indent=2))
+        canonical_echo(json.dumps({"demo_results": results}, indent=2))
         return
 
     table = Table(title="Fuzzer Demo Results", box=None)
@@ -192,5 +194,5 @@ def cmd_demo(
             str(r_item["errors"]),
             f"{float(str(r_item['success_rate'])):.1%}",
         )
-    console.print(table)
-    console.print("\n[green]✓[/green] Fuzzer demo complete")
+    canonical_print(console, table)
+    canonical_print(console, "\n[green]✓[/green] Fuzzer demo complete")

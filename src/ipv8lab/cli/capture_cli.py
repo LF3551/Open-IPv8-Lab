@@ -13,6 +13,8 @@ from rich.table import Table
 from ipv8lab.capture import PacketCapture
 from ipv8lab.dump import packet_summary
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -25,7 +27,7 @@ def read_capture(
     """Read and display packets from a capture file."""
     path = Path(file)
     if not path.exists():
-        console.print(f"[red]Error:[/red] File not found: {file}")
+        canonical_print(console, f"[red]Error:[/red] File not found: {file}")
         raise typer.Exit(1)
 
     cap = PacketCapture.load(path)
@@ -36,12 +38,12 @@ def read_capture(
             info = packet_summary(pkt)
             info["timestamp_ns"] = ts
             items.append(info)
-        console.print(json.dumps(items, indent=2))
+        canonical_print(console, json.dumps(items, indent=2))
         return
 
-    console.print(f"[bold]Capture:[/bold] {file}")
-    console.print(f"[bold]Packets:[/bold] {cap.count}")
-    console.print()
+    canonical_print(console, f"[bold]Capture:[/bold] {file}")
+    canonical_print(console, f"[bold]Packets:[/bold] {cap.count}")
+    canonical_print(console, )
 
     for i, (ts, pkt) in enumerate(cap.replay(), 1):
         ts_ms = ts / 1_000_000
@@ -57,8 +59,8 @@ def read_capture(
         table.add_row("Destination", str(pkt.dst))
         table.add_row("Protocol", str(pkt.protocol))
         table.add_row("Payload", pkt.payload.decode(errors="replace"))
-        console.print(table)
-        console.print()
+        canonical_print(console, table)
+        canonical_print(console, )
 
 
 @app.command("info")
@@ -68,7 +70,7 @@ def capture_info(
     """Show summary info about a capture file."""
     path = Path(file)
     if not path.exists():
-        console.print(f"[red]Error:[/red] File not found: {file}")
+        canonical_print(console, f"[red]Error:[/red] File not found: {file}")
         raise typer.Exit(1)
 
     cap = PacketCapture.load(path)
@@ -82,4 +84,4 @@ def capture_info(
     if packets:
         duration_ms = (packets[-1][0] - packets[0][0]) / 1_000_000
         table.add_row("Duration", f"{duration_ms:.3f} ms")
-    console.print(table)
+    canonical_print(console, table)

@@ -17,6 +17,8 @@ from ipv8lab.prefix_enforce import (
     PrefixEnforcer,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -43,9 +45,9 @@ def init(
     global _enforcer
     _enforcer = PrefixEnforcer(router_id=router_id)
     if as_json:
-        typer.echo(json.dumps(_enforcer.summary()))
+        canonical_echo(json.dumps(_enforcer.summary()))
     else:
-        typer.echo(f"Prefix enforcer initialised on {router_id} (min /{MIN_PREFIX_LENGTH})")
+        canonical_echo(f"Prefix enforcer initialised on {router_id} (min /{MIN_PREFIX_LENGTH})")
 
 
 @app.command()
@@ -70,11 +72,11 @@ def check(
         "alert": result.alert.to_dict() if result.alert else None,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"{result.action.value.upper()}: {ad.cidr}")
+        canonical_echo(f"{result.action.value.upper()}: {ad.cidr}")
         if result.reason:
-            typer.echo(f"  {result.reason}")
+            canonical_echo(f"  {result.reason}")
 
 
 @app.command()
@@ -85,13 +87,13 @@ def alerts(
     e = _get_enforcer()
     data = [a.to_dict() for a in e.alerts]
     if as_json:
-        typer.echo(json.dumps(data))
+        canonical_echo(json.dumps(data))
     else:
         if not data:
-            typer.echo("No alerts.")
+            canonical_echo("No alerts.")
         else:
             for a in e.alerts:
-                typer.echo(f"  {a.severity}: {a.violation} on {a.interface} ({a.prefix})")
+                canonical_echo(f"  {a.severity}: {a.violation} on {a.interface} ({a.prefix})")
 
 
 @app.command()
@@ -102,10 +104,10 @@ def status(
     e = _get_enforcer()
     d = e.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Router:   {d['router_id']}")
-        typer.echo(f"Min /:    {d['min_prefix_length']}")
-        typer.echo(f"Accepted: {d['accepted']}")
-        typer.echo(f"Rejected: {d['rejected']}")
-        typer.echo(f"Alerts:   {d['alert_count']}")
+        canonical_echo(f"Router:   {d['router_id']}")
+        canonical_echo(f"Min /:    {d['min_prefix_length']}")
+        canonical_echo(f"Accepted: {d['accepted']}")
+        canonical_echo(f"Rejected: {d['rejected']}")
+        canonical_echo(f"Alerts:   {d['alert_count']}")

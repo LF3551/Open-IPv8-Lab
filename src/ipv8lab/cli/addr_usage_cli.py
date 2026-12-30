@@ -16,6 +16,8 @@ from ipv8lab.addr_usage import (
 )
 from ipv8lab.address import IPv8Address
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -25,7 +27,7 @@ def show_table(
 ) -> None:
     """Show the full Section 4.11 address usage table."""
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {
                 "pattern": e.prefix_pattern,
                 "usage": e.usage,
@@ -35,10 +37,10 @@ def show_table(
             for e in usage_table()
         ]))
     else:
-        typer.echo(f"{'Pattern':<30} {'Usage':<35} {'Ext. Routing':<12}")
-        typer.echo("-" * 77)
+        canonical_echo(f"{'Pattern':<30} {'Usage':<35} {'Ext. Routing':<12}")
+        canonical_echo("-" * 77)
         for e in usage_table():
-            typer.echo(f"{e.prefix_pattern:<30} {e.usage:<35} {e.external_routing.value:<12}")
+            canonical_echo(f"{e.prefix_pattern:<30} {e.usage:<35} {e.external_routing.value:<12}")
 
 
 @app.command()
@@ -50,13 +52,13 @@ def classify(
     addr = IPv8Address.parse(address)
     d = usage_summary(addr)
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Address:  {d['address']}")
-        typer.echo(f"Pattern:  {d['pattern']}")
-        typer.echo(f"Usage:    {d['usage']}")
-        typer.echo(f"Routing:  {d['external_routing']}")
-        typer.echo(f"Note:     {d['note']}")
+        canonical_echo(f"Address:  {d['address']}")
+        canonical_echo(f"Pattern:  {d['pattern']}")
+        canonical_echo(f"Usage:    {d['usage']}")
+        canonical_echo(f"Routing:  {d['external_routing']}")
+        canonical_echo(f"Note:     {d['note']}")
 
 
 @app.command()
@@ -67,8 +69,8 @@ def batch(
     """Classify multiple addresses at once."""
     results = [usage_summary(IPv8Address.parse(a)) for a in addresses]
     if as_json:
-        typer.echo(json.dumps(results))
+        canonical_echo(json.dumps(results))
     else:
         for d in results:
             entry = classify_address(IPv8Address.parse(d["address"]))
-            typer.echo(f"{d['address']:<35} {entry.usage:<35} {entry.external_routing.value}")
+            canonical_echo(f"{d['address']:<35} {entry.usage:<35} {entry.external_routing.value}")

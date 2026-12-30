@@ -22,6 +22,8 @@ from ipv8lab.netlog8_proto import (
     frame_entry,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 _client: NetLog8Client | None = None
@@ -56,9 +58,9 @@ def init(
     _relay = NetLog8Relay()
     _relay.add_collector(_collector)
     if as_json:
-        typer.echo(json.dumps({"client": source, "collector": collector_id}))
+        canonical_echo(json.dumps({"client": source, "collector": collector_id}))
     else:
-        typer.echo(f"NetLog8 client '{source}' + collector '{collector_id}' initialised")
+        canonical_echo(f"NetLog8 client '{source}' + collector '{collector_id}' initialised")
 
 
 @app.command()
@@ -79,14 +81,14 @@ def log(
         msg = frame_entry(entry)
         col.ingest(entry)
         if as_json:
-            typer.echo(json.dumps(msg.to_dict()))
+            canonical_echo(json.dumps(msg.to_dict()))
         else:
-            typer.echo(f"[{sev.name}] {message}")
+            canonical_echo(f"[{sev.name}] {message}")
     else:
         if as_json:
-            typer.echo(json.dumps({"filtered": True}))
+            canonical_echo(json.dumps({"filtered": True}))
         else:
-            typer.echo("Filtered by severity")
+            canonical_echo("Filtered by severity")
 
 
 @app.command()
@@ -103,9 +105,9 @@ def sec_alert(
     if entry is not None:
         col.ingest(entry)
         if as_json:
-            typer.echo(json.dumps(entry.to_dict()))
+            canonical_echo(json.dumps(entry.to_dict()))
         else:
-            typer.echo(f"SEC-ALERT: {message}")
+            canonical_echo(f"SEC-ALERT: {message}")
 
 
 @app.command()
@@ -122,9 +124,9 @@ def e3_trap(
     if entry is not None:
         col.ingest(entry)
         if as_json:
-            typer.echo(json.dumps(entry.to_dict()))
+            canonical_echo(json.dumps(entry.to_dict()))
         else:
-            typer.echo(f"E3: {message}")
+            canonical_echo(f"E3: {message}")
 
 
 @app.command(name="query")
@@ -146,13 +148,13 @@ def query_entries(
         kwargs["source"] = source
     results = col.query(**kwargs)  # type: ignore[arg-type]
     if as_json:
-        typer.echo(json.dumps([e.to_dict() for e in results]))
+        canonical_echo(json.dumps([e.to_dict() for e in results]))
     else:
         if not results:
-            typer.echo("No entries.")
+            canonical_echo("No entries.")
         else:
             for e in results:
-                typer.echo(f"  [{e.severity.name}] {e.event_type}: {e.message}")
+                canonical_echo(f"  [{e.severity.name}] {e.event_type}: {e.message}")
 
 
 @app.command(name="alerts")
@@ -163,13 +165,13 @@ def show_alerts(
     col = _get_collector()
     data = [a.to_dict() for a in col.alerts]
     if as_json:
-        typer.echo(json.dumps(data))
+        canonical_echo(json.dumps(data))
     else:
         if not data:
-            typer.echo("No alerts.")
+            canonical_echo("No alerts.")
         else:
             for a in col.alerts:
-                typer.echo(f"  {a.rule_name}: {a.entry.message}")
+                canonical_echo(f"  {a.rule_name}: {a.entry.message}")
 
 
 @app.command(name="add-rule")
@@ -189,9 +191,9 @@ def add_rule(
     )
     col.add_rule(rule)
     if as_json:
-        typer.echo(json.dumps({"name": name, "severity_min": severity, "event_types": list(evts)}))
+        canonical_echo(json.dumps({"name": name, "severity_min": severity, "event_types": list(evts)}))
     else:
-        typer.echo(f"Rule '{name}' added")
+        canonical_echo(f"Rule '{name}' added")
 
 
 @app.command()
@@ -205,17 +207,17 @@ def export(
     if fmt == "syslog":
         lines = col.export_syslog(limit=limit)
         if as_json:
-            typer.echo(json.dumps({"format": "syslog", "lines": lines}))
+            canonical_echo(json.dumps({"format": "syslog", "lines": lines}))
         else:
             for line in lines:
-                typer.echo(line)
+                canonical_echo(line)
     else:
         data = col.export_jsonl(limit=limit)
         if as_json:
-            typer.echo(json.dumps({"format": "jsonl", "entries": data}))
+            canonical_echo(json.dumps({"format": "jsonl", "entries": data}))
         else:
             for d in data:
-                typer.echo(json.dumps(d))
+                canonical_echo(json.dumps(d))
 
 
 @app.command()
@@ -230,9 +232,9 @@ def header_info(
         "version": 1,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Header: {d['header_size']} bytes, magic={d['magic']}")
+        canonical_echo(f"Header: {d['header_size']} bytes, magic={d['magic']}")
 
 
 @app.command()
@@ -243,11 +245,11 @@ def status(
     col = _get_collector()
     d = col.summary()
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Collector: {d['collector_id']}")
-        typer.echo(f"Received:  {d['received']}")
-        typer.echo(f"Buffered:  {d['buffered']}")
-        typer.echo(f"Sources:   {d['sources']}")
-        typer.echo(f"Rules:     {d['alert_rules']}")
-        typer.echo(f"Alerts:    {d['triggered_alerts']}")
+        canonical_echo(f"Collector: {d['collector_id']}")
+        canonical_echo(f"Received:  {d['received']}")
+        canonical_echo(f"Buffered:  {d['buffered']}")
+        canonical_echo(f"Sources:   {d['sources']}")
+        canonical_echo(f"Rules:     {d['alert_rules']}")
+        canonical_echo(f"Alerts:    {d['triggered_alerts']}")

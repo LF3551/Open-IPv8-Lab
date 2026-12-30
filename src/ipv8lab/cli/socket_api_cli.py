@@ -19,6 +19,8 @@ from ipv8lab.socket_api import (
     create_socket,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -39,15 +41,15 @@ def info(
         "sockaddr_in8_fields": fields,
     }
     if as_json:
-        typer.echo(json.dumps(data))
+        canonical_echo(json.dumps(data))
     else:
-        typer.echo(f"AF_INET  = {AF_INET}")
-        typer.echo(f"AF_INET8 = {AF_INET8}")
-        typer.echo()
-        typer.echo("struct sockaddr_in8 {")
+        canonical_echo(f"AF_INET  = {AF_INET}")
+        canonical_echo(f"AF_INET8 = {AF_INET8}")
+        canonical_echo()
+        canonical_echo("struct sockaddr_in8 {")
         for f in fields:
-            typer.echo(f"    {f['type']:<16} {f['name']:<16} /* {f['description']} */")
-        typer.echo("};")
+            canonical_echo(f"    {f['type']:<16} {f['name']:<16} /* {f['description']} */")
+        canonical_echo("};")
 
 
 @app.command()
@@ -60,12 +62,12 @@ def create(
     addr = IPv8Address.parse(address)
     sa8 = SockaddrIn8.from_ipv8_address(addr, port=port)
     if as_json:
-        typer.echo(json.dumps(sa8.to_dict()))
+        canonical_echo(json.dumps(sa8.to_dict()))
     else:
-        typer.echo(f"sin8_family = {sa8.sin8_family} (AF_INET8)")
-        typer.echo(f"sin8_port   = {sa8.sin8_port}")
-        typer.echo(f"sin8_asn    = {sa8.sin8_asn}")
-        typer.echo(f"sin8_addr   = {sa8.sin8_addr}")
+        canonical_echo(f"sin8_family = {sa8.sin8_family} (AF_INET8)")
+        canonical_echo(f"sin8_port   = {sa8.sin8_port}")
+        canonical_echo(f"sin8_asn    = {sa8.sin8_asn}")
+        canonical_echo(f"sin8_addr   = {sa8.sin8_addr}")
 
 
 @app.command()
@@ -79,10 +81,10 @@ def upgrade(
     compat = CompatLayer(default_asn=asn)
     sa8 = compat.upgrade_connect((host, port))
     if as_json:
-        typer.echo(json.dumps(sa8.to_dict()))
+        canonical_echo(json.dumps(sa8.to_dict()))
     else:
-        typer.echo(f"Legacy:   ({host}, {port})")
-        typer.echo(f"Upgraded: sin8_asn={sa8.sin8_asn} sin8_addr={sa8.sin8_addr} sin8_port={sa8.sin8_port}")
+        canonical_echo(f"Legacy:   ({host}, {port})")
+        canonical_echo(f"Upgraded: sin8_asn={sa8.sin8_asn} sin8_addr={sa8.sin8_addr} sin8_port={sa8.sin8_port}")
 
 
 @app.command()
@@ -116,13 +118,13 @@ def simulate(
         for e in sock.events
     ]
     if as_json:
-        typer.echo(json.dumps(events))
+        canonical_echo(json.dumps(events))
     else:
         for e in sock.events:
             addr_s = ""
             if e.address and isinstance(e.address, SockaddrIn8):
                 addr_s = f" → {e.address.sin8_asn}.{e.address.sin8_addr}:{e.address.sin8_port}"
-            typer.echo(f"  {e.action:<10}{addr_s}")
+            canonical_echo(f"  {e.action:<10}{addr_s}")
 
 
 @app.command()
@@ -137,8 +139,8 @@ def status(
         "sock_types": [t.name for t in SocketType],
     }
     if as_json:
-        typer.echo(json.dumps(data))
+        canonical_echo(json.dumps(data))
     else:
-        typer.echo(f"Module: {data['module']}")
-        typer.echo(f"Spec:   {data['spec']}")
-        typer.echo(f"AF_INET8 = {AF_INET8}")
+        canonical_echo(f"Module: {data['module']}")
+        canonical_echo(f"Spec:   {data['spec']}")
+        canonical_echo(f"AF_INET8 = {AF_INET8}")

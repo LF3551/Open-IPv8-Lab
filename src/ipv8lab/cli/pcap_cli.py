@@ -25,6 +25,8 @@ from ipv8lab.pcap_export import (
     iv8cap_to_pcap,
 )
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -38,17 +40,17 @@ def export_pcap(
     """Convert an .iv8cap capture file to .pcap format."""
     inp = Path(input_path)
     if not inp.exists():
-        console.print(f"[red]Error:[/red] File not found: {input_path}")
+        canonical_print(console, f"[red]Error:[/red] File not found: {input_path}")
         raise typer.Exit(1)
 
     try:
         stats = iv8cap_to_pcap(inp, output_path)
     except (ValueError, OSError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "input": input_path,
             "output": output_path,
             "packets": stats.packets,
@@ -57,7 +59,7 @@ def export_pcap(
         }, indent=2))
         return
 
-    console.print(f"[green]✓[/green] Exported {stats.packets} packets to {output_path} ({stats.file_size} bytes)")
+    canonical_print(console, f"[green]✓[/green] Exported {stats.packets} packets to {output_path} ({stats.file_size} bytes)")
 
 
 @app.command("inspect")
@@ -68,13 +70,13 @@ def inspect_pcap(
     """Inspect a .pcap file and show IPv8 packets."""
     p = Path(path)
     if not p.exists():
-        console.print(f"[red]Error:[/red] File not found: {path}")
+        canonical_print(console, f"[red]Error:[/red] File not found: {path}")
         raise typer.Exit(1)
 
     try:
         link_type, raw_records = pcap04.read_capture(p)
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
     if link_type == pcap04.LINKTYPE_ETHERNET:
         _inspect_04(path, raw_records, as_json=as_json)
@@ -83,7 +85,7 @@ def inspect_pcap(
     try:
         reader = PcapReader.from_file(p)
     except (ValueError, OSError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
@@ -97,7 +99,7 @@ def inspect_pcap(
                 "ttl": cap.packet.ttl,
                 "payload_size": len(cap.packet.payload),
             })
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "file": path,
             "link_type": reader.link_type,
             "packets": pkts,
@@ -105,9 +107,9 @@ def inspect_pcap(
         }, indent=2))
         return
 
-    console.print(f"[bold]PCAP: {path}[/bold] (link_type={reader.link_type})")
+    canonical_print(console, f"[bold]PCAP: {path}[/bold] (link_type={reader.link_type})")
     if not reader.packets:
-        console.print("[dim]No IPv8 packets found.[/dim]")
+        canonical_print(console, "[dim]No IPv8 packets found.[/dim]")
         return
 
     table = Table(box=None)
@@ -126,7 +128,7 @@ def inspect_pcap(
             str(cap.packet.protocol), str(cap.packet.ttl),
             str(len(cap.packet.payload)) + "B",
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("write")
@@ -145,7 +147,7 @@ def write_pcap(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError, IPv8LabError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if resolve(draft) is Draft.D04:
@@ -164,7 +166,7 @@ def write_pcap(
     stats = writer.save(output_path)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "output": output_path,
             "packets": stats.packets,
             "bytes_total": stats.bytes_total,
@@ -172,13 +174,13 @@ def write_pcap(
         }, indent=2))
         return
 
-    console.print(f"[green]✓[/green] Wrote {stats.packets} packets to {output_path} ({stats.file_size} bytes)")
+    canonical_print(console, f"[green]✓[/green] Wrote {stats.packets} packets to {output_path} ({stats.file_size} bytes)")
 
 
 def _inspect_04(path: str, raw_records: list[bytes], *, as_json: bool) -> None:
     decoded = [pcap04.decode_frame(r) for r in raw_records]
     if as_json:
-        typer.echo(
+        canonical_echo(
             json.dumps(
                 {
                     "file": path,
@@ -194,13 +196,13 @@ def _inspect_04(path: str, raw_records: list[bytes], *, as_json: bool) -> None:
             )
         )
         return
-    console.print(f"[bold]PCAP:[/bold] {path} (Ethernet, draft-04)")
+    canonical_print(console, f"[bold]PCAP:[/bold] {path} (Ethernet, draft-04)")
     table = Table()
     for column in ("#", "Encapsulation", "Source", "Destination", "Status"):
         table.add_column(column)
     for i, d in enumerate(decoded, 1):
         table.add_row(str(i), d.encapsulation, d.source or "-", d.destination or "-", d.status)
-    console.print(table)
+    canonical_print(console, table)
 
 
 def _split(addr: IPv8Address) -> tuple[int, int]:
@@ -220,7 +222,7 @@ def _write_04(
                 pcap04.over4_frame(packet, 0xC6336401, 0xC6336402) if over4 else pcap04.native_frame(packet)
             )
     except IPv8LabError as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
     stats = pcap04.write_frames(output_path, frames, interval_ns=1_000_000_000)
     info = {
@@ -233,9 +235,9 @@ def _write_04(
         "file_size": stats.file_size,
     }
     if as_json:
-        typer.echo(json.dumps(info, indent=2))
+        canonical_echo(json.dumps(info, indent=2))
         return
-    console.print(
+    canonical_print(console, 
         f"[green]✓[/green] Wrote {stats.packets} draft-04 {info['encapsulation']} frames to {output_path} "
         f"({stats.file_size} bytes). Open with the --draft 04 dissector."
     )
@@ -253,15 +255,15 @@ def gen_dissector(
     if output:
         Path(output).write_text(lua, encoding="utf-8")
         if as_json:
-            typer.echo(json.dumps({"output": output, "size": len(lua)}, indent=2))
+            canonical_echo(json.dumps({"output": output, "size": len(lua)}, indent=2))
         else:
-            console.print(f"[green]✓[/green] Dissector written to {output}")
+            canonical_print(console, f"[green]✓[/green] Dissector written to {output}")
         return
 
     if as_json:
-        typer.echo(json.dumps({"dissector": lua}, indent=2))
+        canonical_echo(json.dumps({"dissector": lua}, indent=2))
     else:
-        typer.echo(lua)
+        canonical_echo(lua)
 
 
 @app.command("demo")
@@ -274,7 +276,7 @@ def run_demo(
     if resolve(draft) is Draft.D04:
         stats, demo = pcap04.write_demo(output)
         if as_json:
-            typer.echo(
+            canonical_echo(
                 json.dumps(
                     {
                         "output": output,
@@ -288,11 +290,11 @@ def run_demo(
                 )
             )
             return
-        console.print("[bold]PCAP Demo (draft-04)[/bold]")
+        canonical_print(console, "[bold]PCAP Demo (draft-04)[/bold]")
         for i, p in enumerate(demo, 1):
-            console.print(f"  #{i} {p.description}")
-        console.print(f"\n[green]✓[/green] {stats.packets} packets → {output} ({stats.file_size} bytes)")
-        console.print("Open with: wireshark -X lua_script:ipv8_04.lua " + output)
+            canonical_print(console, f"  #{i} {p.description}")
+        canonical_print(console, f"\n[green]✓[/green] {stats.packets} packets → {output} ({stats.file_size} bytes)")
+        canonical_print(console, "Open with: wireshark -X lua_script:ipv8_04.lua " + output)
         return
 
     writer = PcapWriter()
@@ -318,7 +320,7 @@ def run_demo(
     stats = writer.save(output)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "output": output,
             "packets": stats.packets,
             "bytes_total": stats.bytes_total,
@@ -326,7 +328,7 @@ def run_demo(
         }, indent=2))
         return
 
-    console.print("[bold]PCAP Demo[/bold]")
+    canonical_print(console, "[bold]PCAP Demo[/bold]")
     for i, (s, d, payload) in enumerate(packets_data, 1):
-        console.print(f"  #{i} {s} → {d}: {payload.decode()}")
-    console.print(f"\n[green]✓[/green] {stats.packets} packets → {output} ({stats.file_size} bytes)")
+        canonical_print(console, f"  #{i} {s} → {d}: {payload.decode()}")
+    canonical_print(console, f"\n[green]✓[/green] {stats.packets} packets → {output} ({stats.file_size} bytes)")

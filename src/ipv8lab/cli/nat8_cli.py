@@ -15,6 +15,8 @@ from ipv8lab.address import IPv8Address
 from ipv8lab.nat8 import NATGateway, NATMode
 from ipv8lab.packet import IPv8Packet
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -29,7 +31,7 @@ def _reset() -> None:
 
 def _get_gw() -> NATGateway:
     if _gw is None:
-        console.print("[red]Error:[/red] Gateway not initialized. Run 'init' first.")
+        canonical_print(console, "[red]Error:[/red] Gateway not initialized. Run 'init' first.")
         raise typer.Exit(1)
     return _gw
 
@@ -45,7 +47,7 @@ def cmd_init(
     try:
         nat_mode = NATMode(mode)
     except ValueError:
-        console.print(f"[red]Error:[/red] Invalid mode '{mode}'. Use: static, dynamic, pat.")
+        canonical_print(console, f"[red]Error:[/red] Invalid mode '{mode}'. Use: static, dynamic, pat.")
         raise typer.Exit(1)
 
     kwargs: dict[str, object] = {"mode": nat_mode}
@@ -55,9 +57,9 @@ def cmd_init(
     _gw = NATGateway(**kwargs)  # type: ignore[arg-type]
 
     if as_json:
-        typer.echo(json.dumps({"mode": nat_mode.value, "status": "initialized"}, indent=2))
+        canonical_echo(json.dumps({"mode": nat_mode.value, "status": "initialized"}, indent=2))
     else:
-        console.print(f"[green]✓[/green] NAT8 gateway initialized (mode={nat_mode.value})")
+        canonical_print(console, f"[green]✓[/green] NAT8 gateway initialized (mode={nat_mode.value})")
 
 
 @app.command("add-static")
@@ -71,13 +73,13 @@ def cmd_add_static(
     try:
         m = gw.add_static_mapping(internal, external)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
-        typer.echo(json.dumps(m.to_dict(), indent=2))
+        canonical_echo(json.dumps(m.to_dict(), indent=2))
     else:
-        console.print(f"[green]✓[/green] Static: {internal} ↔ {external}")
+        canonical_print(console, f"[green]✓[/green] Static: {internal} ↔ {external}")
 
 
 @app.command("add-pool")
@@ -90,13 +92,13 @@ def cmd_add_pool(
     try:
         gw.add_pool_address(addr)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
-        typer.echo(json.dumps({"added": addr, "pool_size": gw.pool_size}, indent=2))
+        canonical_echo(json.dumps({"added": addr, "pool_size": gw.pool_size}, indent=2))
     else:
-        console.print(f"[green]✓[/green] Pool address added: {addr} (pool={gw.pool_size})")
+        canonical_print(console, f"[green]✓[/green] Pool address added: {addr} (pool={gw.pool_size})")
 
 
 @app.command("translate")
@@ -113,7 +115,7 @@ def cmd_translate(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = IPv8Packet(src=src_addr, dst=dst_addr, payload=b"nat8-test")
@@ -123,18 +125,18 @@ def cmd_translate(
     elif direction == "ingress":
         result = gw.translate_ingress(pkt, dst_port=port)
     else:
-        console.print(f"[red]Error:[/red] Invalid direction '{direction}'. Use: egress, ingress.")
+        canonical_print(console, f"[red]Error:[/red] Invalid direction '{direction}'. Use: egress, ingress.")
         raise typer.Exit(1)
 
     if result is None:
         if as_json:
-            typer.echo(json.dumps({"translated": False, "reason": "no mapping"}, indent=2))
+            canonical_echo(json.dumps({"translated": False, "reason": "no mapping"}, indent=2))
         else:
-            console.print("[yellow]✗[/yellow] No mapping — packet dropped")
+            canonical_print(console, "[yellow]✗[/yellow] No mapping — packet dropped")
         return
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "translated": True,
             "direction": direction,
             "original_src": str(pkt.src),
@@ -143,7 +145,7 @@ def cmd_translate(
             "result_dst": str(result.dst),
         }, indent=2))
     else:
-        console.print(
+        canonical_print(console, 
             f"[green]✓[/green] {direction}: "
             f"{pkt.src}→{pkt.dst} ⇒ {result.src}→{result.dst}"
         )
@@ -157,17 +159,17 @@ def cmd_status(
     gw = _get_gw()
 
     if as_json:
-        typer.echo(json.dumps(gw.to_dict(), indent=2))
+        canonical_echo(json.dumps(gw.to_dict(), indent=2))
         return
 
     s = gw.stats()
-    console.print(f"[bold]NAT8 Gateway[/bold] (mode={gw.mode.value})")
-    console.print(f"  Active mappings: {s.active_mappings}")
-    console.print(f"  Egress:  {s.total_egress}")
-    console.print(f"  Ingress: {s.total_ingress}")
-    console.print(f"  Dropped: {s.total_dropped}")
+    canonical_print(console, f"[bold]NAT8 Gateway[/bold] (mode={gw.mode.value})")
+    canonical_print(console, f"  Active mappings: {s.active_mappings}")
+    canonical_print(console, f"  Egress:  {s.total_egress}")
+    canonical_print(console, f"  Ingress: {s.total_ingress}")
+    canonical_print(console, f"  Dropped: {s.total_dropped}")
     if gw.mode == NATMode.DYNAMIC:
-        console.print(f"  Pool available: {s.pool_available}")
+        canonical_print(console, f"  Pool available: {s.pool_available}")
 
 
 @app.command("mappings")
@@ -179,11 +181,11 @@ def cmd_mappings(
     mappings = gw.all_mappings()
 
     if as_json:
-        typer.echo(json.dumps([m.to_dict() for m in mappings], indent=2))
+        canonical_echo(json.dumps([m.to_dict() for m in mappings], indent=2))
         return
 
     if not mappings:
-        console.print("[dim]No active mappings.[/dim]")
+        canonical_print(console, "[dim]No active mappings.[/dim]")
         return
 
     table = Table(box=None)
@@ -204,7 +206,7 @@ def cmd_mappings(
         if gw.mode == NATMode.PAT:
             row.extend([str(m.internal_port), str(m.external_port)])
         table.add_row(*row)
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("release")
@@ -221,12 +223,12 @@ def cmd_release(
         ok = gw.release(internal)
 
     if as_json:
-        typer.echo(json.dumps({"released": ok, "address": internal}, indent=2))
+        canonical_echo(json.dumps({"released": ok, "address": internal}, indent=2))
     else:
         if ok:
-            console.print(f"[green]✓[/green] Released: {internal}")
+            canonical_print(console, f"[green]✓[/green] Released: {internal}")
         else:
-            console.print(f"[yellow]✗[/yellow] No mapping for {internal}")
+            canonical_print(console, f"[yellow]✗[/yellow] No mapping for {internal}")
 
 
 @app.command("demo")
@@ -284,13 +286,13 @@ def cmd_demo(
     })
 
     if as_json:
-        typer.echo(json.dumps({"scenarios": results}, indent=2))
+        canonical_echo(json.dumps({"scenarios": results}, indent=2))
         return
 
     for r in results:
-        console.print(f"\n[bold cyan]━━━ {str(r['mode']).upper()} NAT ━━━[/bold cyan]")
+        canonical_print(console, f"\n[bold cyan]━━━ {str(r['mode']).upper()} NAT ━━━[/bold cyan]")
         for k, v in r.items():
             if k == "mode":
                 continue
-            console.print(f"  {k}: {v}")
-    console.print("\n[green]✓[/green] All NAT8 modes demonstrated")
+            canonical_print(console, f"  {k}: {v}")
+    canonical_print(console, "\n[green]✓[/green] All NAT8 modes demonstrated")

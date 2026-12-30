@@ -24,6 +24,8 @@ from ipv8lab.traceroute8 import (
     traceroute,
 )
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -31,32 +33,32 @@ console = Console()
 def _print_result(result: TracerouteResult, as_json: bool) -> None:
     """Shared output for traceroute results."""
     if as_json:
-        typer.echo(json.dumps(result.to_dict(), indent=2))
+        canonical_echo(json.dumps(result.to_dict(), indent=2))
         return
 
-    console.print(
+    canonical_print(console, 
         f"[bold]traceroute8[/bold] to {result.dst} from {result.src}, "
         f"{result.hop_count} hops max"
     )
     if not result.hops:
-        console.print("[dim]No hops recorded.[/dim]")
+        canonical_print(console, "[dim]No hops recorded.[/dim]")
         if result.error:
-            console.print(f"[red]Error:[/red] {result.error}")
+            canonical_print(console, f"[red]Error:[/red] {result.error}")
         return
 
     markers = result.markers() if is_04() else [[] for _ in result.hops]
     for hop, hop_markers in zip(result.hops, markers):
         status = "[green]reached[/green]" if hop.reached else hop.icmp_type.name
         tags = "".join(f" \\[{m}]" for m in hop_markers)
-        console.print(
+        canonical_print(console, 
             f"  {hop.ttl:>2}  {str(hop.address):<30}  "
             f"{hop.rtt_ms:>7.2f} ms  {hop.router_name:<10}  {status}{tags}"
         )
 
     if result.completed:
-        console.print(f"\n[green]✓[/green] Destination reached in {result.hop_count} hops")
+        canonical_print(console, f"\n[green]✓[/green] Destination reached in {result.hop_count} hops")
     elif result.error:
-        console.print(f"\n[red]✗[/red] {result.error}")
+        canonical_print(console, f"\n[red]✗[/red] {result.error}")
 
 
 @app.command("run")
@@ -72,7 +74,7 @@ def cmd_run(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     # Build linear topology connecting src ASN to dst ASN
@@ -164,7 +166,7 @@ def cmd_demo(
         results.append((label, r))
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "scenarios": [
                 {"label": label, **r.to_dict()}
                 for label, r in results
@@ -173,5 +175,5 @@ def cmd_demo(
         return
 
     for label, r in results:
-        console.print(f"\n[bold cyan]━━━ {label} ━━━[/bold cyan]")
+        canonical_print(console, f"\n[bold cyan]━━━ {label} ━━━[/bold cyan]")
         _print_result(r, False)

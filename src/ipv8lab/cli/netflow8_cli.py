@@ -20,6 +20,8 @@ from ipv8lab.netflow8 import (
 )
 from ipv8lab.packet import IPv8Packet
 
+from ipv8lab.cli._output import canonical_echo, canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -34,7 +36,7 @@ def _reset() -> None:
 
 def _get_collector() -> FlowCollector:
     if _collector is None:
-        console.print("[red]Error:[/red] Collector not initialized. Run 'init' first.")
+        canonical_print(console, "[red]Error:[/red] Collector not initialized. Run 'init' first.")
         raise typer.Exit(1)
     return _collector
 
@@ -50,13 +52,13 @@ def cmd_init(
     _collector = FlowCollector(active_timeout=active_timeout, idle_timeout=idle_timeout)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "status": "initialized",
             "active_timeout": active_timeout,
             "idle_timeout": idle_timeout,
         }, indent=2))
     else:
-        console.print(
+        canonical_print(console, 
             f"[green]✓[/green] NetFlow8 collector initialized "
             f"(active={active_timeout}s, idle={idle_timeout}s)"
         )
@@ -77,7 +79,7 @@ def cmd_observe(
         src_addr = IPv8Address.parse(src)
         dst_addr = IPv8Address.parse(dst)
     except (ValueError, TypeError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     pkt = IPv8Packet(src=src_addr, dst=dst_addr, payload=b"flow-test")
@@ -86,13 +88,13 @@ def cmd_observe(
         key = col.observe(pkt, src_port=src_port, dst_port=dst_port)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "observed": count,
             "flow_key": key.to_dict() if key else None,
             "active_flows": col.active_count,
         }, indent=2))
     else:
-        console.print(f"[green]✓[/green] Observed {count} packet(s) — active flows: {col.active_count}")
+        canonical_print(console, f"[green]✓[/green] Observed {count} packet(s) — active flows: {col.active_count}")
 
 
 @app.command("export")
@@ -112,19 +114,19 @@ def cmd_export(
     if output:
         n = write_nf8(records, output)
         if as_json:
-            typer.echo(json.dumps({"exported": n, "file": output}, indent=2))
+            canonical_echo(json.dumps({"exported": n, "file": output}, indent=2))
         else:
-            console.print(f"[green]✓[/green] Exported {n} flow(s) to {output}")
+            canonical_print(console, f"[green]✓[/green] Exported {n} flow(s) to {output}")
         return
 
     if as_json:
-        typer.echo(json.dumps([r.to_dict() for r in records], indent=2))
+        canonical_echo(json.dumps([r.to_dict() for r in records], indent=2))
     else:
         if not records:
-            console.print("[dim]No flows to export.[/dim]")
+            canonical_print(console, "[dim]No flows to export.[/dim]")
             return
         for r in records:
-            console.print(
+            canonical_print(console, 
                 f"  {r.key.src_addr}:{r.key.src_port} → {r.key.dst_addr}:{r.key.dst_port}  "
                 f"pkts={r.packets}  bytes={r.octets}  dur={r.duration:.3f}s"
             )
@@ -139,15 +141,15 @@ def cmd_read_nf8(
     try:
         records = read_nf8(file)
     except (FileNotFoundError, ValueError) as exc:
-        console.print(f"[red]Error:[/red] {exc}")
+        canonical_print(console, f"[red]Error:[/red] {exc}")
         raise typer.Exit(1)
 
     if as_json:
-        typer.echo(json.dumps([r.to_dict() for r in records], indent=2))
+        canonical_echo(json.dumps([r.to_dict() for r in records], indent=2))
         return
 
     if not records:
-        console.print("[dim]No records in file.[/dim]")
+        canonical_print(console, "[dim]No records in file.[/dim]")
         return
 
     table = Table(title=f"NetFlow8 — {file}", box=None)
@@ -166,7 +168,7 @@ def cmd_read_nf8(
             str(r.octets),
             f"{r.duration:.3f}s",
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("top")
@@ -184,11 +186,11 @@ def cmd_top(
         top = col.top_talkers(n)
 
     if as_json:
-        typer.echo(json.dumps([r.to_dict() for r in top], indent=2))
+        canonical_echo(json.dumps([r.to_dict() for r in top], indent=2))
         return
 
     if not top:
-        console.print("[dim]No flows recorded yet.[/dim]")
+        canonical_print(console, "[dim]No flows recorded yet.[/dim]")
         return
 
     table = Table(title=f"Top {len(top)} flows (by {by})", box=None)
@@ -207,7 +209,7 @@ def cmd_top(
             str(r.packets),
             str(r.octets),
         )
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("protocols")
@@ -219,11 +221,11 @@ def cmd_protocols(
     breakdown = col.protocol_breakdown()
 
     if as_json:
-        typer.echo(json.dumps(breakdown, indent=2))
+        canonical_echo(json.dumps(breakdown, indent=2))
         return
 
     if not breakdown:
-        console.print("[dim]No traffic recorded.[/dim]")
+        canonical_print(console, "[dim]No traffic recorded.[/dim]")
         return
 
     table = Table(title="Protocol breakdown", box=None)
@@ -231,7 +233,7 @@ def cmd_protocols(
     table.add_column("Packets", justify="right")
     for proto, pkts in sorted(breakdown.items()):
         table.add_row(str(proto), str(pkts))
-    console.print(table)
+    canonical_print(console, table)
 
 
 @app.command("status")
@@ -242,15 +244,15 @@ def cmd_status(
     col = _get_collector()
 
     if as_json:
-        typer.echo(json.dumps(col.to_dict(), indent=2))
+        canonical_echo(json.dumps(col.to_dict(), indent=2))
         return
 
     s = col.stats()
-    console.print("[bold]NetFlow8 Collector[/bold]")
-    console.print(f"  Active flows:    {s.active_flows}")
-    console.print(f"  Total observed:  {s.total_observed}")
-    console.print(f"  Total exported:  {s.total_exported}")
-    console.print(f"  Total octets:    {s.total_octets}")
+    canonical_print(console, "[bold]NetFlow8 Collector[/bold]")
+    canonical_print(console, f"  Active flows:    {s.active_flows}")
+    canonical_print(console, f"  Total observed:  {s.total_observed}")
+    canonical_print(console, f"  Total exported:  {s.total_exported}")
+    canonical_print(console, f"  Total octets:    {s.total_octets}")
 
 
 @app.command("demo")
@@ -289,16 +291,16 @@ def cmd_demo(
     }
 
     if as_json:
-        typer.echo(json.dumps(results, indent=2))
+        canonical_echo(json.dumps(results, indent=2))
         return
 
-    console.print("\n[bold cyan]━━━ NetFlow8 Demo ━━━[/bold cyan]")
+    canonical_print(console, "\n[bold cyan]━━━ NetFlow8 Demo ━━━[/bold cyan]")
     for r in records:
-        console.print(
+        canonical_print(console, 
             f"  {r.key.src_addr}:{r.key.src_port} → "
             f"{r.key.dst_addr}:{r.key.dst_port} "
             f"proto={r.key.protocol} pkts={r.packets} bytes={r.octets}"
         )
-    console.print(f"\n  Protocols: {breakdown}")
-    console.print(f"  Stats: {col.stats().to_dict()}")
-    console.print("[green]✓[/green] NetFlow8 demo complete")
+    canonical_print(console, f"\n  Protocols: {breakdown}")
+    canonical_print(console, f"  Stats: {col.stats().to_dict()}")
+    canonical_print(console, "[green]✓[/green] NetFlow8 demo complete")

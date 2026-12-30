@@ -11,6 +11,8 @@ from rich.console import Console
 
 from ipv8lab.udp_runner import UDPNetwork
 
+from ipv8lab.cli._output import canonical_print
+
 app = typer.Typer(no_args_is_help=True)
 console = Console()
 
@@ -43,15 +45,15 @@ def udp_run(
     """Run a UDP transport demo — nodes communicate over real UDP sockets."""
     path = Path(config)
     if not path.exists():
-        console.print(f"[red]Error:[/red] Config not found: {config}")
+        canonical_print(console, f"[red]Error:[/red] Config not found: {config}")
         raise typer.Exit(1)
 
-    console.print("[bold]IPv8 Lab — UDP Transport Demo[/bold]")
-    console.print(f"Config: {config}")
-    console.print()
+    canonical_print(console, "[bold]IPv8 Lab — UDP Transport Demo[/bold]")
+    canonical_print(console, f"Config: {config}")
+    canonical_print(console, )
 
     trace = asyncio.run(_run_udp_demo(path, payload))
 
-    console.print("[bold green]Trace:[/bold green]")
+    canonical_print(console, "[bold green]Trace:[/bold green]")
     for line in trace:
-        console.print(f"  {line}")
+        canonical_print(console, f"  {line}")
