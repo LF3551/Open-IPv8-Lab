@@ -168,7 +168,7 @@ SECTIONS: list[tuple[str, str, list[tuple[str | None, str]]]] = [
         "EtherType 0x88B5 and the generated Lua dissector.",
         [
             (None, "ipv8lab traceroute support8"),
-            (None, "ipv8lab pcap demo -o demo.pcap\nipv8lab pcap dissector -o ipv8_dissector.lua"),
+            (None, "ipv8lab pcap demo -o demo.pcap\nipv8lab pcap dissector -o ipv8_dissector_04.lua"),
         ],
     ),
     (

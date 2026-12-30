@@ -244,26 +244,23 @@ ipv8lab xlate8lb status --json
 PCAP export for Wireshark integration.
 
 ```bash
-# Generate demo PCAP file
+# Ethernet captures (EtherType 0x88B5, 8-over-4 as IPv4 Protocol 253) and the Lua dissector
 ipv8lab pcap demo -o demo.pcap
+ipv8lab pcap dissector -o ipv8_dissector_04.lua
+ipv8lab pcap inspect demo.pcap        # detects the Ethernet link type and applies the receive rules
+tshark -X lua_script:ipv8_dissector_04.lua -r demo.pcap
 
-# Inspect existing PCAP
-ipv8lab pcap inspect demo.pcap
-
-# Generate Wireshark Lua dissector
-ipv8lab pcap dissector -o ipv8_dissector.lua
+# Write your own
+ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3
+ipv8lab pcap write w04o4.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3 --over4   # 8-over-4
 
 # Export .iv8cap to .pcap
 ipv8lab capture demo -o trace.iv8cap
 ipv8lab pcap export trace.iv8cap trace.pcap
 
-# Ethernet captures (EtherType 0x88B5, 8-over-4 as IPv4 Protocol 253)
-ipv8lab pcap demo -o demo04.pcap
-ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3
-ipv8lab pcap write w04o4.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3 --over4   # 8-over-4
-ipv8lab pcap dissector -o ipv8_dissector_04.lua
-ipv8lab pcap inspect demo04.pcap        # detects the Ethernet link type and applies the receive rules
-tshark -X lua_script:ipv8_dissector_04.lua -r demo04.pcap
+# The -02 pair (link type DLT_USER0)
+ipv8lab pcap demo --draft 02 -o demo_02.pcap
+ipv8lab pcap dissector --draft 02 -o ipv8_dissector_02.lua
 ```
 
 ## frag

@@ -65,13 +65,13 @@ ipv8lab spaceprot adv 127.1.1.1
 # traceroute8 with the RN-change, scoped-link and RINE markers
 ipv8lab traceroute support8
 
-# Export to Wireshark (EtherType 0x88B5) with the Lua dissector
+# Export to Wireshark (EtherType 0x88B5) with the Lua dissector; the repository root has both
 ipv8lab pcap demo -o demo.pcap
-ipv8lab pcap dissector -o ipv8_dissector.lua
+ipv8lab pcap dissector -o ipv8_dissector_04.lua
 
-# Routing simulation and the Zone Server lifecycle
-ipv8lab route simulate --config examples/two_asn_demo.yaml
-ipv8lab zone init --prefix 127.1.0.0
+# Route8 dispatch and the route display, then the Zone Server pair
+ipv8lab route8 demo
+ipv8lab zs pair
 
 # The -02 behaviour of earlier releases
 ipv8lab --draft 02 addr parse 64496.192.0.2.1
