@@ -123,3 +123,24 @@ def test_addr_parse_shows_the_locator_for_02_input(monkeypatch):
     draft.set_current("04")
     out = CliRunner().invoke(app, ["addr", "parse", "64496.10.0.0.1"]).output
     assert re.search(r"^Locator\s+64496-10\.0\.0\.1", out, re.M)
+
+
+def _help_pages():
+    import typer.main
+
+    root = typer.main.get_command(app)
+    pages = [[]]
+    for name, group in root.commands.items():
+        pages.append([name])
+        for sub in getattr(group, "commands", {}):
+            pages.append([name, sub])
+    return pages
+
+
+@pytest.mark.parametrize("args", _help_pages(), ids=lambda a: " ".join(a) or "ipv8lab")
+def test_help_uses_the_canonical_form(args, monkeypatch):
+    """Defaults and examples in --help are output too."""
+    monkeypatch.setenv("COLUMNS", "200")
+    result = CliRunner().invoke(app, [*args, "--help"])
+    assert result.exit_code == 0
+    assert OLD.findall(result.output) == [], result.output
