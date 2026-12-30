@@ -2,490 +2,218 @@
 
 # Python API
 
-Open-IPv8-Lab can be used as a Python library. All public modules live under `ipv8lab.*`.
-
-```python
-pip install -e ".[dev]"
-```
+Open-IPv8-Lab is a Python package. Every example on this page runs in the test suite
+(`tests/test_docs_python.py`), so the results in the comments are what the code returns.
 
 ## Table of Contents
 
-- [Addressing](#addressing)
+- [Choosing the revision](#choosing-the-revision)
+- [Addresses](#addresses)
 - [Packets](#packets)
-- [Routing](#routing)
-- [Network Simulation](#network-simulation)
-- [Zone Server (OAuth8, ACL8, DHCP8)](#zone-server)
-- [BGP8 Path Selection](#bgp8-path-selection)
-- [Cost Factor Metric](#cost-factor-metric)
-- [XLATE8 Traffic Flow](#xlate8-traffic-flow)
-- [ICMPv8](#icmpv8)
-- [Fragmentation](#fragmentation)
-- [Packet Capture](#packet-capture)
-- [PCAP Export (Wireshark)](#pcap-export)
-- [Security Filtering](#security-filtering)
-- [Benchmarks](#benchmarks)
-- [Plugin System](#plugin-system)
+- [Route8](#route8)
+- [ACL8](#acl8)
+- [XLATE8 and DNS8](#xlate8-and-dns8)
+- [The Zone Server](#the-zone-server)
+- [Pseudowires](#pseudowires)
+- [BGP8, BGP8x](#bgp8-bgp8x)
+- [Trust state](#trust-state)
+- [Captures](#captures)
+- [draft-02 modules](#draft-02-modules)
 
----
-
-## Addressing
+## Choosing the revision
 
 ```python
-from ipv8lab.address import IPv8Address, asn_to_prefix, prefix_to_asn
+from ipv8lab import draft
 
-# Parse from ASN dot notation or full 8-octet format
-addr = IPv8Address.parse("64496.192.0.2.1")
-addr2 = IPv8Address.parse("0.0.251.240.192.0.2.1")
-
-# Properties
-addr.asn              # 64496
-addr.routing_prefix   # (0, 0, 251, 240)
-addr.host_part        # (192, 0, 2, 1)
-addr.prefix_str       # "0.0.251.240"
-addr.host_str         # "192.0.2.1"
-addr.full_notation    # "0.0.251.240.192.0.2.1"
-addr.asn_notation     # "64496.192.0.2.1"
-addr.address_class    # "asn-unicast"
-
-# Classification
-addr.is_unicast()          # True
-addr.is_multicast()        # False
-addr.is_broadcast()        # False
-addr.is_rine_prefix()      # False
-addr.is_internal_zone()    # False
-addr.is_interior_link()    # False
-addr.is_interop_prefix()   # False
-
-# Serialization
-n = addr.to_int()                    # 64-bit integer
-addr3 = IPv8Address.from_int(n)      # Round-trip
-
-# ASN ↔ prefix conversion
-prefix = asn_to_prefix(64496)        # (0, 0, 251, 240)
-asn = prefix_to_asn((0, 0, 251, 240))  # 64496
+assert draft.current().value == "04"          # the default
+with draft.use("02"):                          # -02 inside the block
+    assert draft.is_04() is False
+assert draft.is_04()
 ```
 
----
+## Addresses
+
+```python
+from ipv8lab import locator
+from ipv8lab.address import IPv8Address
+
+rn, la = locator.parse_locator("64496-192.0.2.1")
+assert (rn, la) == (64496, 0xC0000201)
+assert locator.render_locator(rn, la) == "64496-192.0.2.1"
+assert locator.render_rn(locator.parse_rn("0.17.4.33")) == "1115169"   # asn-simplification
+assert locator.route_space(locator.parse_rn("127.1.0.0")) is locator.RouteSpace.PRIVATE
+assert locator.route_space(locator.parse_rn("222.1.1.1")) is locator.RouteSpace.SCOPED
+assert locator.drop_on_receipt(locator.parse_rn("224.0.0.1"), 64500)  # the system space
+
+prefix = locator.parse_locator_prefix("1115169-10.10.8.0/24")
+assert str(prefix) == "1115169-10.10.8.0/24"
+
+addr = IPv8Address.parse("64496.192.0.2.1")    # any notation on input
+assert str(addr) == "64496-192.0.2.1"           # the locator on output
+```
 
 ## Packets
 
 ```python
-from ipv8lab.address import IPv8Address
-from ipv8lab.packet import IPv8Packet, PROTO_UDP, PROTO_TCP
+from ipv8lab import shim
 
-# Build a packet
-pkt = IPv8Packet(
-    src=IPv8Address.parse("64496.192.0.2.1"),
-    dst=IPv8Address.parse("64497.198.51.100.7"),
-    payload=b"hello",
-    ttl=64,
-    protocol=PROTO_UDP,
-    tos=0,
-)
+packet = shim.build((64496, 0x0A000001), (64499, 0x0A000002), b"Hi IPv8")
+assert len(packet) == 12 + 20 + 7               # the shim, the IPv4 header, the payload
+received = shim.receive(packet)
+assert received.source == (64496, 0x0A000001)
+assert received.ipv4 == shim.strip_shim(packet)  # the IPv4 packet is unchanged
 
-# Serialize to bytes (28-byte header + payload)
-raw = pkt.to_bytes()
-len(raw)  # 33 (28 header + 5 payload)
-
-# Parse from bytes
-pkt2 = IPv8Packet.from_bytes(raw)
-pkt2.src.asn_notation   # "64496.192.0.2.1"
-pkt2.payload            # b"hello"
-pkt2.checksum           # CRC32 (read-only)
-
-# Skip checksum verification
-pkt3 = IPv8Packet.from_bytes(raw, verify=False)
+over4 = shim.wrap_8over4(packet, 0xC6336401, 0xC0000201)   # across an IPv4-only span
+assert shim.parse_ipv4(over4).protocol == 253
+assert shim.unwrap_8over4(over4) == packet
+assert shim.max_inner_packet(1500, over4=True) == 1500 - 32
 ```
 
----
-
-## Routing
+## Route8
 
 ```python
-from ipv8lab.route import Route, RouteTable, TwoTierRouteTable
+import ipaddress
 
-# Manual route table
-rt = RouteTable()
-rt.add_route(Route(destination_prefix="0.0.251.241", next_hop="router-b", interface="eth0"))
-rt.add_route(Route(destination_prefix="0.0.251.240", next_hop="router-a", interface="eth1"))
+from ipv8lab import route8
+from ipv8lab.route8 import Action, NextHop, Route, Route8, RNPattern
 
-route = rt.find_route("0.0.251.241.198.51.100.7")
-route.next_hop       # "router-b"
-route.interface      # "eth0"
+r = Route8()
+r.add(Route(RNPattern.exact(64500), ipaddress.IPv4Network("192.0.2.0/24"), "ebgp8",
+            (NextHop(None, 0xCB007101, over4=True),)))
+d = r.dispatch(1115169, 64500, 0xC0000209)
+assert d.action is Action.ROUTE and d.step == 3
+assert r.dispatch(1115169, 64501, 0xC0000209).action is Action.DROP    # the RN is matched whole
+assert r.dispatch(1115169, 0, 0x08080808).action is Action.IPV4_MAIN   # RN 0: plain IPv4
 
-# Load from YAML config
-rt2 = RouteTable.load_from_yaml("examples/two_asn_demo.yaml")
-
-# Two-tier routing (§8.7)
-tt = TwoTierRouteTable()
-tt.tier1.add_route(Route(destination_prefix="0.0.251.241", next_hop="border-r", interface="wan0"))
-route = tt.find_route("64497.198.51.100.7")
+assert route8.vrf_name(1115169) == "ipv8-1115169"
+assert route8.vrf_device_name(1115169) == "ipv8-0011-0421"
+assert route8.route_distinguisher(1115169) == "1115169:65535"
+even, odd = route8.gateway_pair(ipaddress.IPv4Network("10.10.8.0/24"))
+assert (str(ipaddress.IPv4Address(even)), str(ipaddress.IPv4Address(odd))) == ("10.10.8.254", "10.10.8.253")
 ```
 
----
-
-## Network Simulation
+## ACL8
 
 ```python
-from ipv8lab.simulator import NetworkSimulator
+from ipv8lab.acl8 import ACL8, Action, Flow
 
-# Load topology from YAML
-sim = NetworkSimulator.load_config("examples/two_asn_demo.yaml")
-
-# Send a packet and get trace
-trace = sim.send("node-a", "64497.198.51.100.7", "hello")
-for hop in trace:
-    print(hop)
-# node-a → router-a → router-b → node-b
+web = (1115169, 0x0A010105)
+acl = ACL8()
+acl.load(["deny ip 64500-0.0.0.0/0 any"], device=web,
+         claims={"ipv8:accept-ports": ["443"], "ipv8:program": "com.company.webserver"},
+         authenticated=True)
+assert acl.check(Flow((64500, 1), web, 6, 443)).layer == 1                       # the operator's rule
+assert acl.check(Flow((64501, 1), web, 6, 443, "com.company.webserver")).layer == 2  # the declaration
+assert acl.check(Flow((64501, 1), web, 6, 443, "evil.exe")).action is Action.DENY   # default deny
 ```
 
----
-
-## Zone Server
+## XLATE8 and DNS8
 
 ```python
-from ipv8lab.zoneserver import (
-    ZoneServer, ZoneServerRole, make_zone_server_pair,
-    ZoneService, ZoneServiceType,
-    ACL8Rule, ACL8Action,
-)
+import ipaddress
 
-# Create primary + secondary pair
-primary, secondary = make_zone_server_pair("127.1.0.0")
+from ipv8lab import dns8
+from ipv8lab.route_space_protection import Session, SessionKind
+from ipv8lab.xlate8 import TCP, XLATE8, Egress, Endpoint, Packet, Segment
 
-# Register a service
-primary.register_service(ZoneService(
-    service_type=ZoneServiceType.DNS8,
-    endpoint="127.1.0.254:53",
-))
-primary.list_services()  # [ZoneService(...)]
+private = 0x7F010101                                            # 127.1.1.1
+zs = XLATE8(64500, [0xC000020A],
+            [Segment("Vlan10", ipaddress.IPv4Network("10.0.0.0/24"), private)])
+handle = zs.dns_answer("Vlan10", 0x0A000005, (64501, 0xC6336414), 300, 0)
+assert dns8.is_handle(handle)                                   # from 198.18.0.0/15
 
-# OAuth8 — issue and validate tokens
-primary.oauth8_cache.register_key("key-1", b"supersecret")
-token = primary.oauth8_cache.issue_token(
-    key_id="key-1",
-    subject="device-42",
-    issuer="zone-127.1.0.0",
-    audience="zone-services",
-    scopes=("read", "write"),
-)
+out = zs.outbound("Vlan10",
+                  Packet(Endpoint(0, 0x0A000005, 40000), Endpoint(0, handle, 443), TCP, shim=False),
+                  Egress("isp", session=Session("isp", SessionKind.EBGP8)), 1)
+assert [m.value for m in out.entry.modes] == ["4-to-8", "8-to-8"]
+assert str(out.packet.src) == "64500-192.0.2.10:40000"
 
-result = primary.authenticate_device(token)
-result.is_valid   # True
-result.token.subject  # "device-42"
-
-# ACL8 — east-west access control
-primary.acl8_engine.add_rule(ACL8Rule(
-    source="64496.10.0.1.1",
-    destination="64496.10.0.1.2",
-    action=ACL8Action.PERMIT,
-    description="Allow host-to-host",
-))
-
-check = primary.authorize_traffic("64496.10.0.1.1", "64496.10.0.1.2")
-check.is_permitted  # True
+assert dns8.anycast_name(1115169) == "anycast.1115169.asn.arpa."
 ```
 
----
-
-## BGP8 Path Selection
+## The Zone Server
 
 ```python
-from ipv8lab.bgp8_selection import BGP8PathSelector, build_advertisement
-from ipv8lab.cost_factor import CFComponents
+import ipaddress
+import os
 
-selector = BGP8PathSelector(local_asn=64496)
+from ipv8lab import oauth8, zsconfig
+from ipv8lab.zspair import SyncChannel, ZSPair
 
-# Build advertisement with CF components
-adv1, cf1 = build_advertisement(
-    prefix="0.0.251.241",
-    origin_asn=64497,
-    as_path=(64497,),
-    cf_components=CFComponents(rtt=0.1, packet_loss=0.02),
-)
+pair = ZSPair(ipaddress.IPv4Network("10.10.10.0/24"), 64500, SyncChannel(authenticated=True, encrypted=True))
+pair.fail("odd")
+assert pair.owners("odd")[0].name == "even"                     # the survivor takes both parities
 
-adv2, cf2 = build_advertisement(
-    prefix="0.0.251.241",
-    origin_asn=64498,
-    as_path=(64498, 64497),
-    cf_components=CFComponents(rtt=0.3, packet_loss=0.05),
-)
+keys = oauth8.KeyStore("https://zs.example/oauth8", "k1", os.urandom(32))
+token = keys.issue({"sub": "alice", "aud": "zs.example", "exp": 2_000_000_000, "iat": 0,
+                    "jti": "t-1", "ipv8:rn": ["64500"]})
+grant = oauth8.validate(token, keys.issuer, audience="zs.example", now=1, served_rns=frozenset({64500}))
+assert grant.rn == 64500
 
-# Receive advertisements
-selector.receive_advertisement(adv1, hop_cfs=(cf1,))
-selector.receive_advertisement(adv2, hop_cfs=(cf2,))
-
-# Select best path (lowest CF total)
-result = selector.select("0.0.251.241")
-result.best.advertisement.origin_asn  # 64497 (lower CF)
-result.best.accumulated_cf            # CF score
-result.has_anomalies                  # False
+cfg = zsconfig.parse("interface Vlan30\n ip address 64500-10.1.0.1/24\n ip address 64501-10.2.0.1/24\n")
+assert zsconfig.problems(cfg) == ["Vlan30: two Primary Route Numbers on one segment (64500, 64501)"]
 ```
 
----
-
-## Cost Factor Metric
+## Pseudowires
 
 ```python
-from ipv8lab.cost_factor import (
-    CFComponents, compute_cf, accumulate_cf, select_best_path,
-    great_circle_distance_km, physics_floor_ms, is_cf_anomaly,
-)
+from ipv8lab import pseudowire
 
-# Compute CF from 7 normalized components (0.0–1.0)
-components = CFComponents(
-    rtt=0.15,
-    packet_loss=0.02,
-    congestion=0.10,
-    stability=0.05,
-    capacity=0.20,
-    economic=0.01,
-    geographic=0.30,
-)
-cf = compute_cf(components)  # Weighted integer score
-
-# Accumulate CF across hops
-total = accumulate_cf([10, 20, 15])  # Saturating addition
-
-# Physics floor — minimum RTT based on fibre optics
-dist = great_circle_distance_km(52.52, 13.40, 40.71, -74.01)  # Berlin → NYC
-floor = physics_floor_ms(dist)  # Minimum possible RTT in ms
-
-# Anomaly detection — measured RTT below physics floor
-is_cf_anomaly(measured_rtt_ms=20.0, distance_km=dist)  # True if impossible
-
-# Select best from candidates
-best = select_best_path({"path-a": 25, "path-b": 42, "path-c": 18})  # "path-c"
+here = pseudowire.parse("interface Vlan100\n xconnect 1115169-10.1.1.2 100 encapsulation ipv8\n")
+there = pseudowire.parse("interface Vlan200\n xconnect 1115169-10.1.1.1 100 encapsulation ipv8\n")
+a, b = here.pseudowires["pseudowire0100"], there.pseudowires["pseudowire0100"]
+assert not pseudowire.agree(a, b).up                            # encrypted by default: needs the tunnel
+assert pseudowire.agree(a, b, tunnel_up=True).up
 ```
 
----
-
-## XLATE8 Traffic Flow
+## BGP8, BGP8x
 
 ```python
-from ipv8lab.address import IPv8Address
-from ipv8lab.xlate8_flow import NorthSouthFlow
-from ipv8lab.dns_a8 import A8Record
+import ipaddress
 
-# Set up a north-south flow
-flow = NorthSouthFlow(zone_prefix="127.1.0.0", external_asn=64496)
+from ipv8lab import bgp8, bgp8x
 
-# Register DNS A8 record
-flow.dns.add_record(A8Record(
-    name="example.v8",
-    address=IPv8Address.parse("64496.198.51.100.1"),
-))
+p = bgp8.Prefix8(1115169, ipaddress.IPv4Network("10.10.8.0/24"))
+assert bgp8.vpnv4_decode(bgp8.vpnv4_encode(p, 16)) == (p, 16)
+assert bgp8.nlri8_decode(bgp8.nlri8_encode(p)) == [p]
+roas = [bgp8.ROA(bgp8.Prefix8(1115169, ipaddress.IPv4Network("10.10.0.0/16")), 24, 64500)]
+assert bgp8.validate_origin(p, 64666, roas) is bgp8.Validity.INVALID
 
-# Full egress flow: DNS lookup → XLATE8 entry → translate
-internal = IPv8Address.parse("64496.10.0.1.5")
-egress_pkt = flow.egress_flow("example.v8", internal)
-
-# Full round-trip
-egress, ingress = flow.round_trip("example.v8", internal)
-
-# Check events
-for event in flow.events:
-    print(f"{event.step}: {'OK' if event.success else 'FAIL'}")
+london_frankfurt = bgp8x.Measurements(8_000, 0.01, 95, 100, 180, 100, -50_000, 600)
+assert bgp8x.cfv1(london_frankfurt) == 2_148_184_448
 ```
 
----
-
-## ICMPv8
+## Trust state
 
 ```python
-from ipv8lab.address import IPv8Address
-from ipv8lab.icmpv8 import (
-    echo_request, echo_reply, destination_unreachable, time_exceeded,
-    ICMPv8Type, UnreachableCode,
-)
+from ipv8lab.truststate import TrustState
 
-src = IPv8Address.parse("64496.10.0.1.1")
-dst = IPv8Address.parse("64497.10.0.2.1")
-
-# Ping
-req = echo_request(src, dst, identifier=1, sequence=1, payload=b"ping")
-rep = echo_reply(req)
-rep.msg_type  # ICMPv8Type.ECHO_REPLY
-
-# Unreachable
-unreach = destination_unreachable(src, dst, code=UnreachableCode.HOST_UNREACHABLE)
-
-# TTL exceeded
-exceeded = time_exceeded(src, dst)
-
-# Serialize / deserialize
-raw = req.to_bytes()
-msg = req.from_bytes(raw, src, dst)
+rpki = TrustState("rpki")
+rpki.update({"arin": "ta-1"}, now_s=0, operator="alice")
+diff = rpki.verify({"arin": "ta-1b"})                          # nothing installed
+assert diff.lines() == ["~ arin: ta-1 -> ta-1b"]
+assert rpki.stale_warning(8 * 86_400) is not None               # not refreshed for 8 days
 ```
 
----
-
-## Fragmentation
+## Captures
 
 ```python
-from ipv8lab.address import IPv8Address
-from ipv8lab.packet import IPv8Packet
-from ipv8lab.fragmentation import (
-    fragment, needs_fragmentation, Reassembler, FLAG_DF,
-)
+import tempfile
+from pathlib import Path
 
-pkt = IPv8Packet(
-    src=IPv8Address.parse("64496.10.0.1.1"),
-    dst=IPv8Address.parse("64497.10.0.2.1"),
-    payload=b"A" * 2000,
-)
+from ipv8lab import pcap04
 
-# Check and fragment
-needs_fragmentation(pkt, mtu=576)  # True
-
-fragments = fragment(pkt, mtu=576)
-len(fragments)  # Multiple fragments
-
-# Reassemble
-reasm = Reassembler()
-result = None
-for frag in fragments:
-    result = reasm.process(frag)
-result.payload == pkt.payload  # True
-
-# Don't Fragment flag
-pkt2 = IPv8Packet(
-    src=pkt.src, dst=pkt.dst,
-    payload=b"small",
-    flags=FLAG_DF,
-)
+with tempfile.TemporaryDirectory() as d:
+    stats, packets = pcap04.write_demo(Path(d) / "demo.pcap")
+    link_type, records = pcap04.read_capture(Path(d) / "demo.pcap")
+assert link_type == 1 and len(records) == len(packets)          # Ethernet
+assert records[0][12:14] == b"\x88\xb5"                         # EtherType 0x88B5
 ```
 
----
+## draft-02 modules
 
-## Packet Capture
-
-```python
-from ipv8lab.address import IPv8Address
-from ipv8lab.packet import IPv8Packet
-from ipv8lab.capture import PacketCapture
-
-cap = PacketCapture()
-cap.start()
-
-# Capture packets
-for i in range(5):
-    pkt = IPv8Packet(
-        src=IPv8Address.parse("64496.10.0.1.1"),
-        dst=IPv8Address.parse("64497.10.0.2.1"),
-        payload=f"msg-{i}".encode(),
-    )
-    cap.capture(pkt)
-
-cap.count  # 5
-
-# Save and load (.iv8cap format)
-cap.save("demo.iv8cap")
-cap2 = PacketCapture.load("demo.iv8cap")
-cap2.count  # 5
-```
-
----
-
-## PCAP Export
-
-```python
-from ipv8lab.pcap_export import (
-    PcapWriter, PcapReader, generate_lua_dissector, save_lua_dissector,
-)
-from ipv8lab.capture import PacketCapture
-
-# Convert capture to Wireshark PCAP
-cap = PacketCapture.load("demo.iv8cap")
-
-writer = PcapWriter()
-writer.add_capture(cap)
-stats = writer.save("demo.pcap")
-stats.packets  # 5
-
-# Read PCAP
-reader = PcapReader.from_file("demo.pcap")
-reader.packet_count  # 5
-
-# Generate Wireshark Lua dissector
-save_lua_dissector("ipv8_dissector.lua")
-```
-
----
-
-## Security Filtering
-
-```python
-from ipv8lab.address import IPv8Address
-from ipv8lab.packet import IPv8Packet
-from ipv8lab.security import IngressFilter, Severity
-
-# Set up border router filter for external peer ASN 64497
-filt = IngressFilter(peer_asn=64497, is_external=True)
-
-# Check a packet — source claims ASN 64496 but arrives from 64497 peer
-pkt = IPv8Packet(
-    src=IPv8Address.parse("64496.10.0.1.1"),  # Spoofed!
-    dst=IPv8Address.parse("64497.10.0.2.1"),
-)
-
-violations = filt.check(pkt)
-for v in violations:
-    print(f"[{v.severity.value}] §{v.section}: {v.message}")
-# [SEC-ALERT] §18.1: ASN prefix spoofing detected
-```
-
----
-
-## Benchmarks
-
-```python
-from ipv8lab.benchmark import run_all, bench_address_parse
-
-# Run all 6 benchmarks
-results = run_all(iterations=10_000)
-for r in results:
-    print(f"{r.name}: {r.ops_per_second:,.0f} ops/s ({r.us_per_op:.1f} µs/op)")
-
-# Run a single benchmark
-r = bench_address_parse(iterations=50_000)
-r.total_seconds  # Wall time
-```
-
----
-
-## Plugin System
-
-```python
-from ipv8lab.plugin import PluginRegistry, PluginInfo
-from ipv8lab.packet import IPv8Packet
-
-registry = PluginRegistry()
-
-# Register a plugin
-registry.register_plugin(PluginInfo(
-    name="my-logger",
-    version="1.0.0",
-    description="Log all packets",
-))
-
-# Add a packet hook (called on every packet)
-def log_packet(packet: IPv8Packet, node_name: str) -> IPv8Packet | None:
-    print(f"[{node_name}] {packet.src} → {packet.dst}")
-    return packet  # Return None to drop
-
-registry.add_packet_hook(log_packet)
-
-# Add an event hook
-def on_event(event: str, data: dict) -> None:
-    print(f"Event: {event} — {data}")
-
-registry.add_event_hook(on_event)
-
-# Apply hooks
-pkt = IPv8Packet(src=..., dst=..., payload=b"test")
-result = registry.apply_packet_hooks(pkt, "node-a")
-
-# Emit events
-registry.emit_event("link_up", {"interface": "eth0"})
-```
+The -02 modules stay importable for `--draft 02` work: `packet` (the 28-octet header under -02),
+`route` and `vrf` (two-tier routing), `simulator`, `zoneserver`, `dhcp8`, `xlate8_flow`,
+`xlate8_lb`, `bgp8_selection`, `cost_factor`, `icmpv8`, `tunnel` (8to4) and the others listed in
+[Architecture](architecture.md#draft-02-models). Inside `draft.use("02")` they behave as in
+release 0.13.0.

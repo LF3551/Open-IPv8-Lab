@@ -111,21 +111,24 @@ A packet whose source or destination RN is in the system space is dropped on rec
 
 ### Choosing the revision
 
-Behaviour that differs between revisions follows the *current* revision, which is 02 unless
+Behaviour that differs between revisions follows the *current* revision, which is 04 unless
 you choose otherwise:
 
 ```bash
-ipv8lab --draft 04 addr parse 64500.10.0.0.1     # one command
-export IPV8LAB_DRAFT=04                          # every command in this shell
-ipv8lab addr parse 64500.10.0.0.1 --draft 02     # a command's own --draft wins
+ipv8lab addr parse 64500-10.0.0.1                # draft-04, the default
+ipv8lab --draft 02 addr parse 64500.10.0.0.1     # -02 for one command
+ipv8lab addr parse 64500.10.0.0.1 --draft 02     # a command's own --draft works too
 ```
+
+`export IPV8LAB_DRAFT=02` selects -02 for every command in a shell.
 
 ```python
 from ipv8lab import draft
 from ipv8lab.address import IPv8Address
 
-with draft.use("04"):
-    str(IPv8Address.parse("64500.10.0.0.1"))     # '64500-10.0.0.1'
+str(IPv8Address.parse("64500.10.0.0.1"))         # '64500-10.0.0.1'
+with draft.use("02"):
+    str(IPv8Address.parse("64500-10.0.0.1"))     # '0.0.251.244.10.0.0.1'
 ```
 
 Under -04, `IPv8Address` follows Sections 4.2, 5.4 and 6:

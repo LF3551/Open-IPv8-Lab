@@ -1,74 +1,72 @@
 [← Home](index.md)
 
-# Routing (Sections 8.7, 8.8)
+# Routing
 
-!!! note "draft-02"
-    This page describes the draft-thain-ipv8-02 behaviour, available with `ipv8lab --draft 02`.
-    The toolkit follows draft-thain-ipv8-04 by default: see [draft-04](draft-04.md).
+## Route8 (support8-00 Part III)
 
-Per [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) Sections 8.7 and 8.8.
+The Route Number selects the table; the Local Address is looked up by longest prefix inside it. A
+Route Number is always matched whole: `1115169-192.0.2.0/24`, `64500-192.0.2.0/24` and
+`0-192.0.2.0/24` are three different routes.
 
-## Two-tier routing table (Section 8.7)
+A received packet is dispatched in this order (Section 4.2):
+
+| Step | Condition | Action |
+|------|-----------|--------|
+| 0 | source or destination RN in 224.x or 255.x | drop |
+| 1 | destination RN 0 | remove the shim, route as plain IPv4 |
+| 2 | the RN is bound here | its target: a Provider Edge VRF `ipv8-<RN>` (RD and RT `<RN>:65535`) or a per-RN table |
+| 3 | routes for the RN | exact RN, then the longest wildcard pattern, then the longest LA prefix |
+| 4 | no route | resolve the RN through DNS (ZS records, else anycast) and install an 8D route |
+| 5 | still none | the default route of the RN's space, unless the DNS policy is strict; otherwise drop |
+
+```bash
+ipv8lab route8 demo
+ipv8lab route8 vrf 1115169
+ipv8lab route8 gateways 10.10.8.0/24 --la 10.10.8.21
+```
+
+Scoped (222) and Route Connect (201) Route Numbers get tables of their own; private (127) Route
+Numbers live in the master table. Routes never join tables of different spaces.
+
+## BGP8, OSPF8 and IS-IS8 (routing-protocols-00 Part I)
+
+BGP8 is BGP-4 carrying IPv8 reachability in one of three forms, chosen per session: VPNv4 (the
+default), native NLRI8 (AFI 8888) where both peers negotiate it, or IPv4 NLRI with the
+asn-ibgp-path large community `4288888888:8:<RN>` where the fabric is plain BGP4.
+
+```bash
+ipv8lab bgp8 encode 1115169-10.10.8.0/24 --form native
+ipv8lab bgp8 rov 1115169-10.10.8.0/24 64500 --roa 1115169-10.10.0.0/16,24,64500
+```
+
+OSPF8 carries entries in an opaque LSA of type 248 and IS-IS8 in TLV 248; routers that do not know
+them flood them unread (`ipv8lab.igp8`).
+
+## BGP8x (routing-protocols-00 Part II)
+
+BGP8x adds the Cost Factor, a measured end-to-end metric (CFv1: RTT, loss, congestion, stability,
+capacity, economic policy, geographic distance), and Sun Tzu, which verifies the CF a neighbour
+advertises against local measurement.
+
+```bash
+ipv8lab bgp8x cf --rtt-us 75000 --loss 0.02 --cwnd 90 --days 365 --gbps 400 --km 5500
+ipv8lab bgp8x suntzu-demo
+```
+
+## The draft-02 routing simulator
+
+`ipv8lab route simulate` runs the two-tier model of draft-thain-ipv8-02 Sections 8.7 and 8.8 over
+YAML topologies, and prints a notice under -04:
 
 | Tier | Scope | Lookup key | Purpose |
 |------|-------|------------|---------|
-| 1 | Global | r.r.r.r | Routes to correct AS border router |
-| 2 | Local | n.n.n.n | Identical to existing IPv4 routing table |
-
-When `r.r.r.r = 0.0.0.0` the Tier 1 lookup is bypassed — standard IPv4 rules apply.
-
-Tier 2 supports `/8`, `/16`, `/24` prefix matching.
-
-## Route table config
-
-```yaml
-routes:
-  - destination_prefix: "0.0.251.240"
-    next_hop: "router-a"
-    interface: "lab0"
-
-  - destination_prefix: "0.0.251.241"
-    next_hop: "router-b"
-    interface: "lab1"
-
-  - destination_prefix: "0.0.0.0"
-    next_hop: "ipv4-gateway"
-    interface: "ipv4"
-```
-
-## VRF — Virtual Routing and Forwarding (Section 8.8)
-
-VRF is mandatory for all IPv8 L3 devices:
-
-| VRF | VLAN | Purpose |
-|-----|------|---------|
-| management | 4090 | Device management traffic |
-| oob | 4091 | Out-of-band management |
-| default | — | Global/default routing table |
-
-VRF isolation is a routing table property — each VRF has its own independent `RouteTable`.
-
-## Mesh network simulation
-
-The simulator supports multi-hop mesh topologies with cycle detection:
+| 1 | Global | r.r.r.r | Routes to the AS border router |
+| 2 | Local | n.n.n.n | As the IPv4 routing table |
 
 ```bash
+ipv8lab route simulate --config examples/two_asn_demo.yaml
 ipv8lab route simulate --config examples/three_asn_mesh.yaml
 ```
 
-Packet tracing shows each hop through the network.
-
-## BGP8 path selection with CF metric (Section 8.4)
-
-BGP8PathSelector maintains a per-prefix RIB and selects the best path using accumulated Cost Factor:
-
-| Step | Criterion |
-|------|-----------|
-| 1 | Filter invalid prefixes (/16 min for eBGP8), reject AS-path loops |
-| 2 | Lowest `CF_total = CF_external + CF_intrazone` |
-| 3 | Shortest AS-path (tie-break) |
-| 4 | Lowest origin ASN (further tie-break) |
-
-CF anomalies are flagged when measured RTT is faster than the physics floor (speed of light in fibre over great-circle distance).
-
-Withdraw a prefix → second-best path automatically becomes best.
+The topology files name nodes by address (`64496-192.0.2.1`) and routers by number; the trace
+shows each hop. The -02 BGP8 path selection with the -02 Cost Factor is `ipv8lab --draft 02 bgp8`.

@@ -12,7 +12,7 @@
 [![codecov](https://codecov.io/gh/LF3551/Open-IPv8-Lab/graph/badge.svg)](https://codecov.io/gh/LF3551/Open-IPv8-Lab)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20201237.svg)](https://doi.org/10.5281/zenodo.20201237)
 
-Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **82 modules**, **36 CLI commands**, **2971 tests**.
+Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **82 modules**, **43 CLI commands**, **3068 tests**.
 
 > **Educational project.** Not an official IPv8 implementation, not production networking software.
 
@@ -206,7 +206,7 @@ pytest -v              # draft-04, the default
 pytest -v --draft 02   # the same suite starting on draft-02
 ```
 
-2971 tests covering all 82 modules; CI runs both.
+3068 tests covering all 82 modules; CI runs both.
 
 ---
 
@@ -216,14 +216,14 @@ pytest -v --draft 02   # the same suite starting on draft-02
 |-----|-------------|
 | **[draft-04](docs/draft-04.md)** | What -04 changed, choosing the revision, module map |
 | **[Examples](docs/examples.md)** | 10 step-by-step walkthroughs |
-| **[CLI Reference](docs/cli-reference.md)** | All 36 commands with usage examples |
+| **[CLI Reference](docs/cli-reference.md)** | All 43 commands with usage examples |
 | **[Python API](docs/python-api.md)** | Using ipv8lab as a Python library |
 | **[Spec Coverage](docs/spec-coverage.md)** | draft-04, its companions and draft-02, section by section |
 | **[Architecture](docs/architecture.md)** | Module categories & dependencies |
 | [Overview](docs/overview.md) | Project overview |
 | [Addressing](docs/addressing.md) | IPv8 address format (Sections 3, 4, 6) |
 | [Packet Format](docs/packet-format.md) | The -04 shim and the -02 28-byte header |
-| [Routing Simulator](docs/routing-simulator.md) | Two-tier routing (Sections 8.7, 8.8) |
+| [Routing](docs/routing-simulator.md) | Route8, BGP8, BGP8x; the -02 two-tier simulator |
 | [Testbed](docs/testbed.md) | Local testbed setup |
 | [Glossary](docs/glossary.md) | Key terms and abbreviations |
 | [FAQ](docs/faq.md) | Frequently asked questions & troubleshooting |

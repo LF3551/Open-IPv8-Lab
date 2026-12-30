@@ -2,38 +2,36 @@
 
 # Testbed & Transport
 
-## Two-ASN demo
+Tools for running IPv8 traffic in a lab: a routing simulation, UDP transport between processes,
+captures, Wireshark, a dashboard and a Docker testbed. Addresses are written `<RN>-<LA>`
+(draft-thain-ipv8-04 Section 3).
 
-The default demo creates two autonomous systems:
+## Two-network demo
+
+`examples/two_asn_demo.yaml` describes two Route Numbers:
 
 ```
-ASN 64496
-  node-a: 64496.192.0.2.1
+RN 64496
+  node-a: 64496-192.0.2.1
   router-a
 
-ASN 64497
-  node-b: 64497.198.51.100.7
+RN 64497
+  node-b: 64497-198.51.100.7
   router-b
 ```
 
-### Scenario
-
-1. `node-a` sends a packet to `node-b`
-2. `router-a` reads the destination prefix (Tier 1 lookup)
-3. `router-a` forwards to `router-b`
-4. `router-b` delivers the packet to `node-b` (Tier 2 lookup)
-5. `node-b` receives the payload
-
-### Running the demo
+`node-a` sends a packet to `node-b`; `router-a` forwards it to `router-b`, which delivers it.
 
 ```bash
 ipv8lab route simulate --config examples/two_asn_demo.yaml
+ipv8lab route simulate --config examples/three_asn_mesh.yaml
 ```
 
-## Three-ASN mesh demo
+The simulator forwards with the -02 two-tier model and says so under -04. The -04 forwarding
+model, where the Route Number selects the table, is Route8:
 
 ```bash
-ipv8lab route simulate --config examples/three_asn_mesh.yaml
+ipv8lab route8 demo
 ```
 
 ## UDP transport
@@ -44,158 +42,87 @@ Nodes run as separate async processes communicating over UDP:
 ipv8lab udp run --config examples/two_asn_demo.yaml
 ```
 
-UDP framing uses `IV8L` magic header + 4-byte length prefix.
+UDP framing uses an `IV8L` magic header and a 4-byte length prefix.
 
 ## Packet capture
 
-Capture packets to `.iv8cap` files for replay:
+Packets are captured to `.iv8cap` files (one hex packet per line, with a `# Draft: 04` header):
 
 ```bash
+ipv8lab capture demo -o trace.iv8cap
 ipv8lab capture read trace.iv8cap
 ipv8lab capture info trace.iv8cap
 ```
 
+## Wireshark
+
+Captures use EtherType 0x88B5 (IEEE 802 Local Experimental) for native IPv8 and IPv4 protocol 253
+for 8-over-4; the generated Lua dissector decodes the shim:
+
+```bash
+ipv8lab pcap demo -o demo.pcap
+ipv8lab pcap inspect demo.pcap
+ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3
+ipv8lab capture demo -o trace.iv8cap
+ipv8lab pcap export trace.iv8cap trace.pcap
+ipv8lab pcap dissector -o ipv8_dissector.lua
+```
+
+```
+wireshark -X lua_script:ipv8_dissector.lua demo.pcap
+```
+
 ## Web dashboard
 
-Minimal web UI for topology visualization and packet sending:
+A minimal web UI for the topology and for sending packets:
 
 ```bash
 ipv8lab dashboard serve examples/two_asn_demo.yaml --port 8080
 ```
 
-JSON API: `/api/topology`, `/api/send`
+JSON API: `/api/topology`, `/api/send`.
 
-## 8to4 tunnelling (Section 13.3)
-
-IPv8 packets can be encapsulated in `8TO4` frames for transit across IPv4-only networks. The tunnel frame uses a 4-byte magic (`8TO4`), flags byte, and payload length.
-
-## DHCP8 lease simulation (Section 1.3)
-
-A device connecting to an IPv8 network sends one DHCP8 Discover and receives one response containing every service endpoint it requires:
-
-- IPv8 address assignment from a pool
-- Default gateways (even/odd pair per Section 17.1)
-- Zone Server endpoints (primary .254, secondary .253)
-- DNS8, NTP8, NetLog8, OAuth8 cache endpoints
-- Management VRF (VLAN 4090), OOB VRF (VLAN 4091)
-
-## Zone Server (Section 1.3)
-
-Paired active/active platform at .254 (primary) and .253 (secondary):
-
-- **OAuth8 cache** — local JWT validation without round-trips to external identity providers
-- **ACL8 engine** — east-west access control enforcement, default deny, three enforcement layers
-- **Service registry** — DHCP8, DNS8, NTP8, NetLog8, OAuth8, WHOIS8, ACL8, XLATE8
-
-## NetLog8 telemetry (Section 18)
-
-Unified telemetry format with structured entries:
-
-- 8 severity levels (EMERGENCY → DEBUG)
-- 14 facility codes (ROUTING, SECURITY, DHCP8, OAUTH8, etc.)
-- SEC-ALERT events for security violations
-- E3 traps for interior link convention violations
-
-## Companion specs
-
-Stub modules for all companion specifications:
-
-- **BGP8/IBGP8/OSPF8/IS-IS8** — routing protocol data structures (draft-thain-routing-protocols-00)
-- **RINE** — peering fabric (draft-thain-rine-00)
-- **ARP8** — cache table with gratuitous announce (draft-thain-support8-00)
-- **XLATE8** — DNS-validated translation table (draft-thain-zoneserver-00)
-- **Update8** — firmware updates from DNS-named sources only (draft-thain-update8-00)
-- **WiFi8** — access points with Zone Server integration (draft-thain-wifi8-00)
-- **SNMPv8** — MIB tree (draft-thain-ipv8-mib-00)
-
-## Integration scenarios (v0.10)
-
-### End-to-end integration
-
-Full device onboarding lifecycle in 7 steps:
-
-1. Zone Server pair setup (primary .254, secondary .253)
-2. DHCP8 device provisioning (single-response)
-3. OAuth8 authentication (JWT issue + validate)
-4. ACL8 authorisation (east-west enforcement)
-5. WHOIS8 egress validation (north-south)
-6. Packet routing (two-tier table)
-7. Ingress filter (ASN spoofing detection)
-
-### Multi-zone simulation
-
-Multiple internal zones (127.x.0.0) with full service stacks connected via IBGP8-style inter-zone routing:
-
-- Zone isolation via ACL8 default deny
-- Bidirectional Tier 1 routes between zones
-- Device provisioning and authentication per zone
-
-### BGP8 path selection with CF metric
-
-Per-prefix RIB with CF-based best path selection:
-
-- Lowest accumulated CF wins
-- AS-path length and origin ASN tie-breaks
-- CF anomaly detection (RTT vs physics floor)
-- AS-path loop rejection, /16 minimum prefix validation
-- Withdraw + automatic failover
-
-### XLATE8 north-south traffic flow (Section 1.4)
-
-DNS8 → XLATE8 state table → address translation:
-
-- **Egress**: internal 127.x → external ASN address rewrite
-- **Ingress**: reverse XLATE8 lookup → internal address rewrite
-- No DNS lookup = no XLATE8 entry = blocked
-- Full round-trip simulation
-
-### Zone Server CLI (`ipv8lab zone`)
-
-Interactive management of Zone Server pairs:
+## Docker testbed
 
 ```bash
-# Initialize a zone
-ipv8lab zone init --prefix 127.1.0.0
-
-# Show status
-ipv8lab zone status --json
-
-# Manage services
-ipv8lab zone service-add DHCP8 dhcp.127.1.0.0
-ipv8lab zone service-list
-
-# ACL8 rules
-ipv8lab zone acl-add "*" gateway --action permit
-ipv8lab zone acl-check dev-01 gateway
-
-# OAuth8 tokens
-ipv8lab zone oauth-issue device-42
-ipv8lab zone oauth-validate <token>
-
-# PVRST VLAN check
-ipv8lab zone vlan-check 100
+ipv8lab docker demo --json
+ipv8lab docker init --topology two-asn
+ipv8lab docker status --json
 ```
 
-### PCAP export for Wireshark (`ipv8lab pcap`)
+## The Zone Server
 
-Export IPv8 packet captures to standard PCAP format for analysis in Wireshark:
+The Zone Server of draft-thain-zoneserver-00 is an even/odd pair at the two highest addresses of
+each segment (.254 and .253 in a /24). It runs XLATE8, DHCP8 with admission by OAuth8 tokens
+(EdDSA only), DNS8 with handles for IPv4-only clients, ACL8, and WireGuard tunnels.
 
 ```bash
-# Generate a demo .pcap with sample packets
-ipv8lab pcap demo -o demo.pcap
-
-# Convert .iv8cap capture to .pcap
-ipv8lab pcap export trace.iv8cap trace.pcap
-
-# Inspect a .pcap file
-ipv8lab pcap inspect demo.pcap
-
-# Write packets directly to .pcap
-ipv8lab pcap write test.pcap --src 64496.10.0.1.1 --dst 64497.10.0.1.100 -n 10
-
-# Generate Wireshark Lua dissector
-ipv8lab pcap dissector -o ipv8_dissector.lua
+ipv8lab zs pair
+ipv8lab zs xlate8
+ipv8lab zs token
+ipv8lab zs tunnel-key
 ```
 
-The PCAP files use classic libpcap format with DLT_USER0 (147) link type.
-The Lua dissector auto-registers with `wtap_encap` for seamless Wireshark integration.
+See [Examples](examples.md#6-the-zone-server) for a configuration check at commit.
+
+## Telemetry
+
+NetLog8 events (SEC-ALERT, E3, POLICY, CF-ANOMALY, CF-TRUST-CHANGE) are raised by the modules that
+detect the conditions: ARP8 duplicates, ACL8 denies, route-space rejections, Sun Tzu transitions.
+The standalone NetLog8 protocol (draft-thain-netlog8-00) has its own commands:
+
+```bash
+ipv8lab netlog8proto status
+```
+
+## draft-02 features
+
+The -02 Zone Server (OAuth8 cache with HS256 tokens, the -02 ACL8 engine), the north-south XLATE8
+flow, 8to4 tunnelling, the -02 DHCP8 lease and the multi-zone simulation remain available with
+`--draft 02`, and say so under -04:
+
+```bash
+ipv8lab --draft 02 zone init --prefix 127.1.0.0
+ipv8lab --draft 02 xlate8 demo
+ipv8lab --draft 02 multizone demo
+```

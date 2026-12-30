@@ -2,93 +2,62 @@
 
 # Overview
 
-!!! note "draft-02"
-    This page describes the draft-thain-ipv8-02 behaviour, available with `ipv8lab --draft 02`.
-    The toolkit follows draft-thain-ipv8-04 by default: see [draft-04](draft-04.md).
+Open-IPv8-Lab is an experimental userspace toolkit implementing
+[draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/), the Internet Protocol
+Version 8 specification, and its companion drafts draft-thain-support8-00,
+draft-thain-zoneserver-00 and draft-thain-routing-protocols-00. The behaviour of the earlier
+draft-thain-ipv8-02 remains available with `--draft 02`.
 
-Open-IPv8-Lab is an experimental userspace toolkit implementing [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) — the Internet Protocol Version 8 specification.
+## IPv8 next to IPv4 and IPv6
 
-## Why IPv8? — Comparison with IPv4 and IPv6
+IPv8 is **not** a successor to IPv6. It is an experimental protocol that puts a 32-bit Route
+Number in front of an unchanged IPv4 packet.
 
-IPv8 is **not** a successor to IPv6. It is an independent experimental protocol described in draft-thain-ipv8-02, designed around a fundamentally different addressing and routing philosophy.
-
-| | IPv4 | IPv6 | IPv8 |
+| | IPv4 | IPv6 | IPv8 (draft-04) |
 |---|------|------|------|
 | **Address size** | 32-bit | 128-bit | 64-bit |
-| **Address format** | `a.b.c.d` | `xxxx:xxxx:…:xxxx` | `ASN.a.b.c.d` (ASN dot notation) |
-| **Address structure** | Flat / CIDR prefix | Interface ID + prefix | **ASN routing prefix (32-bit) + host (32-bit)** |
-| **Routing model** | BGP + IGP, flat RIB | Same as IPv4 | **Two-tier**: Tier 1 (inter-AS by ASN prefix) + Tier 2 (intra-AS by host) |
-| **Path metric** | AS-path length, MED | Same as IPv4 | **Cost Factor (CF)** — 7 components: RTT, jitter, loss, bandwidth, hops, policy, Haversine physics floor |
-| **NAT** | Widespread (NAT44) | Discouraged | **XLATE8** — structured north-south translation with DNS validation |
-| **Service discovery** | DNS, mDNS | DNS, NDP, SLAAC | **Zone Server** — centralised OAuth8 + ACL8 + DHCP8 + DNS8 per AS |
-| **Host config** | DHCP | SLAAC / DHCPv6 | **DHCP8** — single-response provisioning with all endpoints |
-| **Security at border** | ACL, uRPF | ACL, IPsec | **Ingress filtering** + NIC rate limits + RINE prefix protection + mandatory compliance tiers |
-| **Transition** | — | 6to4, NAT64, DS-Lite | **8to4 tunnelling** — IPv8 inside IPv4 for legacy transit |
-| **Management** | SNMP, NetFlow | Same | **SNMPv8 MIB**, **NetLog8** (SEC-ALERT, E3 traps), **NetFlow8** |
-| **Address exhaustion** | ~4.3 billion (exhausted) | ~3.4 × 10³⁸ | ~4.3 billion hosts per ASN × ~4.3 billion ASNs |
-| **IETF status** | Standard (RFC 791) | Standard (RFC 8200) | **Experimental** (draft-thain-ipv8-02) |
+| **Address format** | `a.b.c.d` | `xxxx:…:xxxx` | `<RN>-<LA>`, e.g. `64496-192.0.2.1` |
+| **Address structure** | CIDR prefix + host | prefix + interface ID | **Route Number** (32 bits, matched whole) + **Local Address** (an IPv4 address) |
+| **Packet** | IPv4 header | IPv6 header | a **12-octet shim** (Version, Cost Factor, Source and Destination RN) in front of an unchanged IPv4 packet |
+| **Forwarding** | longest prefix | longest prefix | the **RN selects the table**, the LA is looked up by longest prefix inside it (Route8) |
+| **Address spaces** | public, RFC 1918 | global, ULA | **route spaces**: public, private (127), scoped (222), Route Connect (201), system (224, 255); routes never cross them |
+| **The IPv4 Internet** | itself | via NAT64 / dual stack | **RN 0**: plain IPv4, the shim removed |
+| **Across IPv4-only networks** | — | 6to4, tunnels | **8-over-4**: the IPv8 packet in an outer IPv4 header, protocol 253, no tunnel state |
+| **Translation** | NAT44 | NAT64 | **XLATE8** at the Zone Server: 4-to-8 (handles for IPv4-only hosts), 8-to-4, 8-to-8 |
+| **Host admission** | DHCP | SLAAC / DHCPv6 | **DHCP8** with OAuth8 tokens (EdDSA), a holding RN until admitted |
+| **Routing** | BGP-4, IGPs | BGP-4 MP, IGPs | **BGP8** (VPNv4, native NLRI8, a large community), OSPF8, IS-IS8; **BGP8x** adds the measured Cost Factor and Sun Tzu trust verification |
+| **Access control** | ACLs | ACLs | **ACL8**: operator rules, the auto-ACL a device declares in its token, default deny |
+| **IETF status** | Standard (RFC 791) | Standard (RFC 8200) | **Internet-Draft**, experimental |
 
-### Key architectural differences
-
-1. **ASN-centric addressing** — the network operator (ASN) is embedded directly in every address, eliminating the need for separate prefix allocation registries
-2. **Mandatory Zone Server** — every AS has a centralised authority for authentication (OAuth8), access control (ACL8), and host configuration (DHCP8) — security is built into the architecture, not bolted on
-3. **Cost Factor routing** — BGP8 uses a physics-aware 7-component metric instead of simple AS-path length, enabling quality-based path selection
-4. **Structured NAT** — XLATE8 replaces ad-hoc NAT with a defined translation model including DNS validation and even/odd load balancing
-5. **Companion protocol suite** — IPv8 ships with purpose-built replacements: ARP8, WHOIS8, NetLog8, WiFi8, Update8, rather than adapting IPv4-era protocols
-
-> **Note:** IPv8 is an experimental protocol for research and education. IPv6 is the production successor to IPv4 and remains the IETF standard for next-generation Internet addressing.
+> IPv8 is an experimental protocol for research and education. IPv6 is the production successor
+> to IPv4 and the IETF standard for next-generation Internet addressing.
 
 ## What it does
 
-- Parses and validates IPv8 64-bit addresses (ASN dot notation and full 8-octet format)
-- Classifies addresses: unicast, multicast, broadcast, RINE, internal zone, interop (Section 4)
-- Converts ASN values to 4-octet routing prefixes and back (Section 3.4)
-- Builds and parses spec-compliant 28-byte IPv8 packets (Section 5.1)
-- Two-tier routing: Tier 1 (ASN prefix) + Tier 2 (host n.n.n.n) (Section 8.7)
-- Virtual Routing and Forwarding with mandatory management/OOB VRFs (Section 8.8)
-- ICMPv8: Echo Request/Reply, Destination Unreachable, Time Exceeded, Redirect (Section 9)
-- Multicast classification with well-known group names (Sections 10–12)
-- 8to4 tunnelling: IPv8 packet encapsulation for IPv4-only transit (Section 13.3)
-- DNS A8 records with even/odd pair convention and RFC 1918 validation (Section 7)
-- Device compliance tier checking: Tier 1/2/3 (Sections 17.1–17.3)
-- PVRST spanning tree with Zone Server root election (Section 17.4)
-- NIC firmware rate limiting: broadcast, unauthenticated, authenticated (Section 17.5)
-- Border router ingress filtering: ASN spoofing, prefix protection (Section 18)
-- Cost Factor (CF) metric: 7-component path quality with Haversine physics floor (Section 1.6)
-- WHOIS8 mock resolver: ASN registration, route/destination validation
-- DHCP8 lease simulation: single-response provisioning with all service endpoints (Section 1.3)
-- Zone Server mock: OAuth8 JWT cache, ACL8 east-west access control (Sections 1.3, 1.4)
-- NetLog8 telemetry client: structured logging with SEC-ALERT and E3 traps (Section 18)
-- Companion spec modules: BGP8, OSPF8, IS-IS8, RINE, ARP8, XLATE8, Update8, WiFi8, SNMPv8
-- End-to-end integration scenario: DHCP8 → OAuth8 → ACL8 → routing in one lifecycle
-- Multi-zone simulation: Zone Server pairs with IBGP8-style inter-zone routing
-- BGP8 path selection with CF metric: per-prefix RIB, anomaly detection, failover
-- XLATE8 north-south traffic flow: DNS8 → XLATE8 → translation → ingress (Section 1.4)
-- PCAP export for Wireshark integration: PcapWriter, PcapReader, Lua dissector (DLT_USER0)
-- IPv8 packet fragmentation and reassembly: DF/MF flags, fragment offset, stateful Reassembler
-- Interactive CLI for Zone Server management (`ipv8lab zone`)
-- Traceroute8 diagnostic utility (`ipv8lab traceroute`)
-- NAT8 address translation gateway simulation (`ipv8lab nat8`)
-- NetFlow8 flow monitoring and telemetry export (`ipv8lab netflow8`)
-- QoS / traffic shaping based on TOS field (`ipv8lab qos`)
-- Docker-based multi-node testbed (`ipv8lab docker`)
-- TUI dashboard — Rich Live / Textual (`ipv8lab tui`)
-- Packet fuzzer for protocol security testing (`ipv8lab fuzz`)
-- mTLS / encryption layer for Zone Server authentication (`ipv8lab mtls`)
-- ARP8-driven version selection per Section 2 (`ipv8lab arp8`)
-- Inter-Company Interop and Two-XLATE8 model per Sections 4.6–4.7 (`ipv8lab interop`)
-- Interior Link Convention (222.0.0.0/8) per Section 4.10 (`ipv8lab ilink`)
-- Address Usage Model — consolidated address space table per Section 4.11 (`ipv8lab usage`)
-- Socket API Compatibility mock (AF_INET8, sockaddr_in8) per Section 6.2 (`ipv8lab socket`)
-- CGNAT Behaviour simulation per Section 15 (`ipv8lab cgnat`)
-- XLATE8 Even/Odd Load Balancing per Section 15.1 (`ipv8lab xlate8lb`)
-- Cloud Provider VPC simulation per Section 17 (`ipv8lab vpc`)
-- RINE Prefix Protection (100.x.x.x filtering) per Section 19.3 (`ipv8lab rineprot`)
-- Interior Link Convention Protection (222.0.0.0/8 BGP8 filtering) per Section 19.4 (`ipv8lab ilinkprot`)
-- /16 Minimum Prefix Enforcement at eBGP8 boundaries per Section 19.7 (`ipv8lab prefixenf`)
-- Standalone WHOIS8 protocol (draft-thain-whois8-00): server, client with cache, record signing (`ipv8lab whois8`)
-- Standalone NetLog8 protocol (draft-thain-netlog8-00): wire framing, collector, relay, rate limiting (`ipv8lab netlog8proto`)
-- Mesh network simulation, packet capture/replay, web dashboard, benchmarks, plugin system
+- Parses and renders `<RN>-<LA>` locators and prefixes, the Route Number blocks and route spaces
+- Builds and parses the shim, native frames (EtherType 0x88B5) and 8-over-4, with fragmentation
+- Enforces the route-space rules at sessions, outside interfaces and 8-over-4 ingress
+- ARP8 (three-step resolution, the subnet query, duplicate detection), ICMPv8 and traceroute8
+- Route8: dispatch, Provider Edge VRFs, per-RN tables, RN resolution through DNS, wildcard RNs
+- Pseudowires: EoIPv8 and EoMPLS, encrypted inside the Zone Server tunnel
+- ACL8 with program and service identity, and the DNS policy normal / strict
+- DNS8: A8 and ZS records, handles for IPv4-only clients, availability tracking
+- The Zone Server: XLATE8, the even/odd pair, DHCP8 admission with OAuth8, DNS8 server,
+  configuration validated at commit, WireGuard tunnels
+- BGP8, OSPF8, IS-IS8; BGP8x with CFv1 and Sun Tzu
+- The trust-state pattern: verify, operator update, rollback
+- Wireshark captures and a Lua dissector; a routing simulator, UDP transport, a dashboard,
+  a Docker testbed, a fuzzer and benchmarks
+
+The [draft-04 page](draft-04.md) maps each draft section to its module.
+
+## draft-02 features
+
+Features of draft-thain-ipv8-02 that -04 removed or replaced still work as -02 features and print
+a notice under -04: WHOIS8, the /16 minimum prefix, the interop prefix, the interior link
+convention, the -02 CGNAT, compliance tiers, PVRST, NIC rate limits, the two-tier routing
+simulator, the -02 Zone Server, XLATE8 flow and Cost Factor. `--draft 02` turns the -02 behaviour
+on for any command.
 
 ## What it does NOT do
 
@@ -99,8 +68,7 @@ IPv8 is **not** a successor to IPv6. It is an independent experimental protocol 
 
 ## Design principles
 
-1. **Spec-driven** — every module maps to a section in draft-thain-ipv8-02
-2. **Userspace only** — everything runs as a normal user process
-3. **Tested** — 1827 tests covering all implemented sections
-4. **Extensible** — plugin system for custom protocol experiments
-5. **Safe** — no system modifications, no privilege escalation
+1. **Spec-driven**: every module maps to sections of the drafts it implements
+2. **Userspace only**: everything runs as a normal user process
+3. **Tested**: every normative sentence of the four drafts is mapped to code and tests
+4. **Safe**: no system modifications, no privilege escalation

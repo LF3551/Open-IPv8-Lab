@@ -6,7 +6,14 @@
 
 ### What is Open-IPv8-Lab?
 
-An experimental userspace toolkit implementing [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) — the Internet Protocol Version 8 specification. It is **not** production networking software and does **not** modify your system's network stack. See [Overview](overview.md) for a full description and [IPv8 vs IPv4/IPv6 comparison](overview.md#why-ipv8--comparison-with-ipv4-and-ipv6).
+An experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/), the Internet Protocol Version 8 specification, and its companion drafts. It is **not** production networking software and does **not** modify your system's network stack. See [Overview](overview.md) for a full description and the [comparison with IPv4 and IPv6](overview.md#ipv8-next-to-ipv4-and-ipv6).
+
+### Which draft revision does it follow?
+
+draft-thain-ipv8-04, by default. The behaviour of draft-thain-ipv8-02 is one option away:
+`ipv8lab --draft 02 <command>`, or `IPV8LAB_DRAFT=02` for a shell. `ipv8lab --version` shows the
+default. Commands that only exist for -02 print a one-line `[draft-04]` notice when used under -04.
+See [draft-04](draft-04.md).
 
 ### Does IPv8 replace IPv6?
 
@@ -22,7 +29,7 @@ Linux, macOS, and Windows (including WSL2). Any platform with Python 3.11+ shoul
 
 ### Where is the spec?
 
-[draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) — the full IETF Internet-Draft. The [Spec Coverage](spec-coverage.md) doc maps every section to source code.
+[draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) and its companions draft-thain-support8-00, draft-thain-zoneserver-00 and draft-thain-routing-protocols-00 on the IETF datatracker; the earlier [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) is archived. [Spec Coverage](spec-coverage.md) maps every section to source code.
 
 ---
 
@@ -78,11 +85,11 @@ pip install --upgrade typer rich textual pyyaml
 ipv8lab --help
 ```
 
-This lists all 35 sub-commands. For a specific command:
+This lists all 43 command groups, each with its draft and section. For one group:
 
 ```bash
 ipv8lab addr --help
-ipv8lab zone --help
+ipv8lab zs --help
 ```
 
 ### Commands fail with `Error: Missing argument`
@@ -90,11 +97,8 @@ ipv8lab zone --help
 Most commands use **positional arguments**, not `--option` flags. Check `--help` for the correct syntax:
 
 ```bash
-# Wrong:
-ipv8lab addr parse --address 64496.192.0.2.1
-
-# Right:
-ipv8lab addr parse 64496.192.0.2.1
+ipv8lab addr parse --address 64496-192.0.2.1   # exits 2: there is no --address option
+ipv8lab addr parse 64496-192.0.2.1             # the address is positional
 ```
 
 ### How do I get JSON output?
@@ -102,20 +106,25 @@ ipv8lab addr parse 64496.192.0.2.1
 Add `--json` to any command:
 
 ```bash
-ipv8lab addr parse 64496.192.0.2.1 --json
-ipv8lab zone status --json
-ipv8lab bench run --json
+ipv8lab addr parse 64496-192.0.2.1 --json
+ipv8lab route8 vrf 1115169 --json
+ipv8lab bgp8x cf --rtt-us 8000 --json
 ```
 
-### `zone oauth-issue` / `zone dhcp8-lease` fails
+### Does a command remember what an earlier one did?
 
-Zone Server commands are **stateful** — they require `zone init` first. However, module-level state is lost between separate CLI process invocations. For quick demos, use:
+Yes, for the stateful groups (`nat8`, `whois8`, `trust`, the -02 `zone` and others): their state is
+kept between invocations in `$IPV8LAB_STATE_DIR`, by default `~/.ipv8lab/state`.
 
 ```bash
-ipv8lab zone status --json
+ipv8lab state show
+ipv8lab state reset
 ```
 
-For the full lifecycle, see [Examples — Zone Server workflow](examples.md).
+### An address prints as `0.0.251.240.10.0.0.1`
+
+That is the -02 notation: the command ran with `--draft 02` or `IPV8LAB_DRAFT=02`. Under -04 every
+address is written as a locator, `64496-10.0.0.1`.
 
 ### `route simulate` says "config file not found"
 
@@ -146,11 +155,11 @@ On Windows, use Windows Terminal (not cmd.exe).
 pytest -v
 ```
 
-All 1827 tests should pass. To run tests for a specific module:
+The suite starts on -04; run it on -02 too, as CI does:
 
 ```bash
-pytest tests/test_address.py -v
-pytest tests/test_route.py -v
+pytest -v --draft 02
+pytest tests/test_route8.py -v
 ```
 
 ### Tests pass locally but fail in CI
@@ -165,7 +174,7 @@ pip install -e ".[dev]"
 
 ```bash
 ruff check src/ tests/
-mypy src/
+mypy src/ipv8lab/ --ignore-missing-imports
 ```
 
 ---

@@ -9,6 +9,7 @@ from typing import Optional
 import typer
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 from ipv8lab.address import IPv8Address, asn_to_prefix_str, prefix_str_to_asn
 from ipv8lab.draft import DRAFT_HELP, Draft, address_view_04, input_format, resolve
@@ -53,7 +54,7 @@ def parse_address(
     table.add_column(style="bold cyan", min_width=20)
     table.add_column()
 
-    table.add_row("Input", address)
+    table.add_row("Input", Text(address))  # as typed, never rewritten
     table.add_row("Format", fmt)
     table.add_row("ASN", str(addr.asn))
     table.add_row("Routing prefix", addr.prefix_str)
@@ -76,7 +77,7 @@ def _show_address_04(text: str, addr: IPv8Address, *, as_json: bool, asn_simplif
     table = Table(show_header=False, box=None, pad_edge=False)
     table.add_column(style="bold cyan", min_width=20)
     table.add_column()
-    table.add_row("Input", text)
+    table.add_row("Input", Text(text))  # as typed, never rewritten
     table.add_row("Format", input_format(text))
     table.add_row("Locator", view["locator"])
     table.add_row("Route Number", view["route_number"])

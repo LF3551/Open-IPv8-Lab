@@ -44,7 +44,7 @@ nav:
   - Python API: python-api.md
   - Addressing: addressing.md
   - Packet Format: packet-format.md
-  - Routing Simulator: routing-simulator.md
+  - Routing: routing-simulator.md
   - Testbed: testbed.md
   - Spec Coverage: spec-coverage.md
   - Examples: examples.md
