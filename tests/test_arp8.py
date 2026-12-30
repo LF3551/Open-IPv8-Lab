@@ -577,3 +577,64 @@ class TestLimits:
         for i in range(256 + 10):
             r.resolve(64500, 0x0A100000 + i, now_ms=1 + i)
         assert r.cache[(64500, 0x0A000009)].mode is arp8.Mode.IPV8
+
+
+# --- Subnet query timing (Section 2.6.3) ----------------------------------------------------
+
+
+class TestSubnetQueryTiming:
+    NETS = [
+        (64500, ipaddress.IPv4Interface("10.0.0.5/24")),
+        (64501, ipaddress.IPv4Interface("10.0.1.5/24")),
+    ]
+
+    def responder(self, wait: int = 40) -> arp8.SubnetResponder:
+        return arp8.SubnetResponder(b"\x05" * 6, self.NETS, random_ms=lambda limit: wait)
+
+    def test_request_is_repeated_twice_a_second_apart(self):
+        assert arp8.subnet_request_schedule(500) == [500, 1500, 2500]
+
+    def test_waits_a_random_0_to_100_ms_then_broadcasts(self):
+        seen = []
+        r = arp8.SubnetResponder(
+            b"\x05" * 6, self.NETS, random_ms=lambda limit: seen.append(limit) or 40
+        )
+        assert r.request(arp8.subnet_request(b"\x01" * 6), 1000) == 1040 and seen == [100]
+        assert r.due(1039) == []
+        frames = r.due(1040)
+        assert [dst for dst, _ in frames] == [arp8.BROADCAST_MAC, arp8.BROADCAST_MAC]
+        assert [p.sender[0] for _, p in frames] == [64500, 64501]
+        assert r.due(1041) == []  # sent once
+
+    def test_default_jitter_is_within_the_window(self):
+        r = arp8.SubnetResponder(b"\x05" * 6, self.NETS)
+        for _ in range(50):
+            assert 0 <= r.request(arp8.subnet_request(b"\x01" * 6), 0) <= 100
+
+    def test_silent_for_a_subnet_already_heard(self):
+        r = self.responder()
+        r.request(arp8.subnet_request(b"\x01" * 6), 0)
+        other = arp8.subnet_replies(
+            b"\x07" * 6, b"\x01" * 6, [(64500, ipaddress.IPv4Interface("10.0.0.9/24"))]
+        )
+        for reply in other:
+            r.hear(reply)
+        r.hear(
+            arp8.subnet_replies(b"\x05" * 6, b"\x01" * 6, self.NETS[1:])[0]
+        )  # our own echo is ignored
+        frames = r.due(40)
+        assert [p.sender[0] for _, p in frames] == [64501]
+
+    def test_heard_before_any_request_does_not_count(self):
+        r = self.responder()
+        r.hear(arp8.subnet_replies(b"\x07" * 6, b"\x01" * 6, self.NETS[:1])[0])
+        r.request(arp8.subnet_request(b"\x01" * 6), 0)
+        assert len(r.due(40)) == 2
+
+    def test_only_subnet_requests(self):
+        with pytest.raises(InvalidPacketError):
+            self.responder().request(arp8.announce(b"\x01" * 6, 64500, 1)[0], 0)
+        r = self.responder()
+        r.request(arp8.subnet_request(b"\x01" * 6), 0)
+        r.hear(arp8.announce(b"\x07" * 6, 64500, 1)[0])  # not a subnet reply
+        assert len(r.due(40)) == 2

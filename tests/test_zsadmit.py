@@ -10,6 +10,7 @@ import ipaddress
 import pytest
 
 from ipv8lab import ed25519, locator
+from ipv8lab.errors import InvalidPacketError
 from ipv8lab.oauth8 import Issuer, TokenError
 from ipv8lab.zsadmit import (
     BEHAVIOUR,
@@ -323,3 +324,35 @@ def test_mode_behaviour():
     assert BEHAVIOUR[Mode.PNP].multicast_discovery and BEHAVIOUR[Mode.PNP].lldp
     assert BEHAVIOUR[Mode.GUEST].walled_garden
     assert not any(BEHAVIOUR[m].multicast_discovery for m in (Mode.NORMAL, Mode.STRICT, Mode.GUEST))
+
+
+# --- Reduced MTU (support8 3.5) and DHCP snooping (zoneserver 6) ------------------------------
+
+
+class TestMTUAndSnooping:
+    def test_reduced_mtu_on_8_over_4_segments(self):
+        s = server(over4_path_mtu=1500)
+        admitted(s)
+        assert s.request("aa", 1).options[26] == 1500 - 32  # shim and outer IPv4 header
+        assert 26 not in server().request("bb", 0).options  # not advertised otherwise
+        assert s.request("held", 0).options[26] == 1468  # holding leases too
+
+    def test_path_too_small_is_refused(self):
+        with pytest.raises(InvalidPacketError, match="cannot carry"):
+            server(over4_path_mtu=40)
+
+    def test_snooping_drops_rogue_server_messages(self):
+        s = server(bridges=True)
+        assert s.snoop("zone-server", "OFFER") and s.snoop("Gi1/0/7", "DISCOVER")
+        assert (
+            not s.snoop("Gi1/0/7", "offer")
+            and not s.snoop("Gi1/0/7", "ACK")
+            and not s.snoop("Gi1/0/7", "NAK")
+        )
+        assert s.events[-1] == "DHCP snooping dropped a NAK from Gi1/0/7 on Vlan10"
+        assert s.config_warnings() == []
+
+    def test_no_snooping_when_not_bridging_or_turned_off(self):
+        assert server().snoop("Gi1/0/7", "OFFER")
+        off = server(bridges=True, dhcp_snooping=False)
+        assert off.snoop("Gi1/0/7", "OFFER") and "SHOULD be on" in off.config_warnings()[0]

@@ -22,8 +22,10 @@ Time is simulated in milliseconds so the behaviour can be tested exactly.
 from __future__ import annotations
 
 import ipaddress
+import random
 import struct
 from collections import OrderedDict, deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
 
@@ -37,6 +39,7 @@ ARP_PTYPE = shim.ETH_P_IP
 BROADCAST_RN = locator.BROADCAST_RN
 ANY_LA = 0xFFFF_FFFF
 ZERO_MAC = bytes(6)
+BROADCAST_MAC = b"\xff" * 6
 
 STEP_ANY_RN_MS = 50
 STEP_ARP_MS = 100
@@ -668,6 +671,67 @@ def subnet_replies(
         )
         for rn, iface in networks
     ]
+
+
+SUBNET_REPLY_WINDOW_MS = 100
+SUBNET_REQUEST_REPEATS = (0, 1000, 2000)
+"""Section 2.6.3: sent when the interface comes up without a lease, then twice more a second apart."""
+
+
+def subnet_request_schedule(start_ms: int) -> list[int]:
+    """When a device with no DHCP lease and no DHCPINFORM answer sends its subnet requests."""
+    return [start_ms + t for t in SUBNET_REQUEST_REPEATS]
+
+
+@dataclass
+class SubnetResponder:
+    """Section 2.6.3: one question should not draw one answer from every device.
+
+    A device waits a random 0 to 100 ms, sends its replies to the Ethernet broadcast
+    address, and stays silent for a subnet whose reply it heard from another device
+    in that time.
+    """
+
+    mac: bytes
+    networks: list[tuple[int, ipaddress.IPv4Interface]]
+    random_ms: Callable[[int], int] = lambda limit: random.randint(0, limit)
+    _due_ms: int | None = None
+    _asker: bytes = ZERO_MAC
+    _heard: set[tuple[int, ipaddress.IPv4Network]] = field(default_factory=set)
+
+    def request(self, packet: ARPPacket, now_ms: int) -> int:
+        """A subnet request arrived: returns when the replies are due."""
+        if packet.op != Op.SUBNET_REQUEST:
+            raise InvalidPacketError("Not a subnet request")
+        self._asker = packet.sender_mac
+        self._heard.clear()
+        self._due_ms = now_ms + self.random_ms(SUBNET_REPLY_WINDOW_MS)
+        return self._due_ms
+
+    def hear(self, reply: ARPPacket) -> None:
+        """Another device's subnet reply, heard while waiting."""
+        if reply.op != Op.SUBNET_REPLY or reply.sender_mac == self.mac or self._due_ms is None:
+            return
+        rn, la = reply.sender
+        assert rn is not None
+        self._heard.add(
+            (
+                rn,
+                ipaddress.IPv4Network(
+                    (la, str(ipaddress.IPv4Address(reply.target[1]))), strict=False
+                ),
+            )
+        )
+
+    def due(self, now_ms: int) -> list[tuple[bytes, ARPPacket]]:
+        """The (destination MAC, reply) frames to send now: broadcast, the heard subnets left out."""
+        if self._due_ms is None or now_ms < self._due_ms:
+            return []
+        self._due_ms = None
+        keep = [
+            (rn, iface) for rn, iface in self.networks if (rn, iface.network) not in self._heard
+        ]
+        return [(BROADCAST_MAC, r) for r in subnet_replies(self.mac, self._asker, keep)]
 
 
 def learn_subnet(table: SubnetTable, reply: ARPPacket) -> bool:

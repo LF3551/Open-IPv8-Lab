@@ -505,6 +505,14 @@ class Route8:
             )
         )
 
+    def prime(self, rn: int, now_s: float) -> None:
+        """Install the 8D route for *rn* when the Zone Server answers the DNS query (Section 4.5, SHOULD).
+
+        The first packet then finds the route instead of waiting for RN resolution.
+        """
+        if self.lookup(rn, 0, now_s) is None:
+            self._resolve(rn, now_s)
+
     def hold(self, rn: int, packet: bytes, now_s: float) -> bool:
         """Hold a packet while its RN is resolved: 3 per RN, 3 s, 1024 RNs at once."""
         queue = self._held.get(rn)
