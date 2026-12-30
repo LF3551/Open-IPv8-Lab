@@ -70,7 +70,7 @@ def init_flow(
 @app.command("dns-add")
 def dns_add(
     hostname: str = typer.Argument(help="DNS hostname."),
-    address: str = typer.Argument(help="IPv8 address (e.g. 64496.10.0.1.100)."),
+    address: str = typer.Argument(help="IPv8 address (e.g. 64496-10.0.1.100)."),
     ttl: int = typer.Option(3600, "--ttl", help="TTL in seconds."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),
 ) -> None:

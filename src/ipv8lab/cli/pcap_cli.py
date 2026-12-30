@@ -134,8 +134,8 @@ def inspect_pcap(
 @app.command("write")
 def write_pcap(
     output_path: str = typer.Argument(help="Output .pcap file path."),
-    src: str = typer.Option("64496.10.0.1.1", "--src", help="Source IPv8 address."),
-    dst: str = typer.Option("64497.10.0.1.1", "--dst", help="Destination IPv8 address."),
+    src: str = typer.Option("64496-10.0.1.1", "--src", help="Source IPv8 address."),
+    dst: str = typer.Option("64497-10.0.1.1", "--dst", help="Destination IPv8 address."),
     payload: str = typer.Option("hello", "--payload", help="Packet payload."),
     count: int = typer.Option(1, "--count", "-n", help="Number of packets."),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON."),

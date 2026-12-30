@@ -7,6 +7,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- `--help` defaults and examples are locators (`frag`, `pcap write`, `socket`, `xlate8`, `interop`,
+  `bgp8 advertise` showed -02 notations); a test checks the help of every group and subcommand.
 - Documentation describes draft-04 throughout: Overview, Architecture, Routing (formerly Routing
   Simulator), Testbed, FAQ and the Python API were rewritten; the CLI Reference lists the -04
   groups, the tools and the -02 models (with what replaced each) and every example uses

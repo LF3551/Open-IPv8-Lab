@@ -1,6 +1,6 @@
 site_name: Open-IPv8-Lab
 site_url: https://open-ipv8-lab.readthedocs.io
-site_description: Experimental userspace IPv8 toolkit implementing draft-thain-ipv8-02
+site_description: Experimental userspace IPv8 toolkit implementing draft-thain-ipv8-04 and its companion drafts
 site_author: Aleksei Aleinikov
 repo_url: https://github.com/LF3551/Open-IPv8-Lab
 repo_name: LF3551/Open-IPv8-Lab

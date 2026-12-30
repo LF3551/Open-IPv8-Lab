@@ -67,7 +67,7 @@ def init(
 @app.command()
 def expose(
     company: str = typer.Argument(..., help="Company side: A or B"),
-    internal: str = typer.Argument(..., help="Internal address (e.g. 127.1.0.0.10.0.0.5)"),
+    internal: str = typer.Argument(..., help="Internal address (e.g. 127.1.0.0-10.0.0.5)"),
     interop_host: str = typer.Argument(..., help="Host part in interop space (e.g. 10.0.0.5)"),
     port: int = typer.Option(443, help="Service port"),
     as_json: bool = typer.Option(False, "--json", help="Output as JSON"),
