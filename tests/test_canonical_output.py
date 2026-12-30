@@ -144,3 +144,53 @@ def test_help_uses_the_canonical_form(args, monkeypatch):
     result = CliRunner().invoke(app, [*args, "--help"])
     assert result.exit_code == 0
     assert OLD.findall(result.output) == [], result.output
+
+
+TERMS_02 = re.compile(
+    r"ASN prefix|routing prefix|Tier 1|Tier 2|two-tier|host part|28-byte|28-octet|8to4", re.I
+)
+LEGACY_GROUPS = {
+    "zone",
+    "xlate8",
+    "xlate8lb",
+    "cf",
+    "route",
+    "rineprot",
+    "ilinkprot",
+    "vpc",
+    "whois8",
+    "prefixenf",
+    "interop",
+    "ilink",
+    "cgnat",
+    "arp8",
+    "multizone",
+    "mtls",
+    "nat8",
+}
+LEGACY_BGP8 = {
+    "init",
+    "add-peer",
+    "advertise",
+    "withdraw",
+    "select",
+    "rib",
+    "peers",
+    "status",
+    "demo",
+}
+
+
+@pytest.mark.parametrize("args", _help_pages(), ids=lambda a: " ".join(a) or "ipv8lab")
+def test_help_of_04_commands_uses_04_terms(args, monkeypatch):
+    """-02 vocabulary appears only where the help says the group is a draft-02 model."""
+    if args and (
+        args[0] in LEGACY_GROUPS or (args[0] == "bgp8" and args[1:2] and args[1] in LEGACY_BGP8)
+    ):
+        return
+    monkeypatch.setenv("COLUMNS", "200")
+    output = CliRunner().invoke(app, [*args, "--help"]).output
+    lines = [
+        line for line in output.splitlines() if TERMS_02.search(line) and "draft-02" not in line
+    ]
+    assert lines == [], lines

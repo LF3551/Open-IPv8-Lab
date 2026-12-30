@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import tempfile
 
+import pytest
 import yaml
 
 from ipv8lab.docker_testbed import (
@@ -318,3 +319,18 @@ class TestWriteOutput:
             assert cfg["name"] == "h1"
             assert cfg["gateway"] == "r1"
             assert "r1" in cfg["peers"]
+
+
+@pytest.mark.draft02
+@pytest.mark.parametrize(
+    "build",
+    [build_two_asn_topology, build_star_topology, build_mesh_topology],
+    ids=lambda f: f.__name__,
+)
+def test_preset_addresses_follow_the_revision(build):
+    from ipv8lab import draft
+
+    with draft.use("04"):
+        assert all("-" in n.address for n in build()[0])
+    with draft.use("02"):
+        assert all("-" not in n.address for n in build()[0])

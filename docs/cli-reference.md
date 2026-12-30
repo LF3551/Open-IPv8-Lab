@@ -62,8 +62,7 @@ These run draft-thain-ipv8-02 behaviour and print a `[draft-04]` notice under -0
 
 **Draft revision.** Commands follow draft-thain-ipv8-04 unless told otherwise:
 `ipv8lab --draft 02 <command>` for one command, or `IPV8LAB_DRAFT=02` for a shell. Commands that
-have their own `--draft` option use it first. The examples below that pass `--draft 04` show it
-explicitly; it is the default.
+have their own `--draft` option use it first.
 
 Commands for features that -04 removed or replaced (`whois8`, `prefixenf`, `interop`, `ilink`,
 `cgnat`) keep working as -02 features; under -04 they print one `[draft-04]` notice to
@@ -76,27 +75,22 @@ stderr, so JSON on stdout stays intact.
 Parse, validate, and convert IPv8 addresses.
 
 ```bash
-# Parse an address (ASN dot notation)
+# Parse an address: locator, Route Number, Local Address, route space and RN block
 ipv8lab addr parse 64496-192.0.2.1
+ipv8lab addr parse 222.0.0.1-10.1.1.1 --json
 
-# Parse full 8-octet notation
-ipv8lab addr parse 64496-192.0.2.1
+# The -02 notations are accepted on input
+ipv8lab addr parse 64496.192.0.2.1   # -02 notation on input
 
-# Encode ASN to routing prefix
+# asn-simplification off: every Route Number in dotted form
+ipv8lab addr parse 64500-10.0.0.1 --no-asn-simplification
+
+# A Route Number written both ways
 ipv8lab addr encode-asn 64496
-
-# Decode prefix back to ASN
 ipv8lab addr decode-prefix 0.0.251.240
 
-# JSON output
-ipv8lab addr parse 64496-192.0.2.1 --json
-
-# draft-04 view: locator, Route Number, Local Address, route space and RN block
-ipv8lab addr parse 64496-192.0.2.1 --draft 04
-ipv8lab addr parse 222.0.0.1-10.1.1.1 --draft 04 --json
-
-# draft-04 with asn-simplification off: every RN in dotted form
-ipv8lab addr parse 64500-10.0.0.1 --draft 04 --no-asn-simplification
+# The -02 view
+ipv8lab addr parse 64496.192.0.2.1 --draft 02
 ```
 
 `parse` accepts all notations: the -04 locator `<RN>-<LA>` and the -02 forms. `--draft` selects
@@ -116,13 +110,16 @@ ipv8lab packet parse packet.bin
 # Hex dump of a binary packet file
 ipv8lab packet dump packet.bin
 
-# draft-04: a 12-octet shim in front of an IPv4 packet
-ipv8lab packet build --src 1115169-10.1.1.10 --dst 0-203.0.113.7 --payload "hello" --draft 04 -o p04.bin
-ipv8lab packet build --src 64500-10.0.0.1 --dst 64501-10.0.0.2 --draft 04 --ttl 9 --protocol 6 --json
-ipv8lab packet parse p04.bin --draft 04
+# Destination RN 0: plain IPv4 toward the Internet, still sent with the shim
+ipv8lab packet build --src 1115169-10.1.1.10 --dst 0-203.0.113.7 --payload "hello" -o p04.bin
+ipv8lab packet build --src 64500-10.0.0.1 --dst 64501-10.0.0.2 --ttl 9 --protocol 6 --json
+ipv8lab packet parse p04.bin
+
+# The -02 28-octet header
+ipv8lab packet build --src 64500-10.0.0.1 --dst 64501-10.0.0.2 --draft 02
 ```
 
-With `--draft 04`, `packet parse` applies the receive rules of the draft: a shim with another
+`packet parse` applies the receive rules of the draft: a shim with another
 Version or a Route Number in the system space (224, 255) is reported as dropped and the command
 exits with status 2; a malformed packet exits with status 1.
 
@@ -260,11 +257,11 @@ ipv8lab pcap dissector -o ipv8_dissector.lua
 ipv8lab capture demo -o trace.iv8cap
 ipv8lab pcap export trace.iv8cap trace.pcap
 
-# draft-04: Ethernet captures (EtherType 0x88B5, 8-over-4 as IPv4 Protocol 253)
-ipv8lab pcap demo --draft 04 -o demo04.pcap
-ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3 --draft 04
+# Ethernet captures (EtherType 0x88B5, 8-over-4 as IPv4 Protocol 253)
+ipv8lab pcap demo -o demo04.pcap
+ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3
 ipv8lab pcap write w04o4.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3 --over4   # 8-over-4
-ipv8lab pcap dissector --draft 04 -o ipv8_dissector_04.lua
+ipv8lab pcap dissector -o ipv8_dissector_04.lua
 ipv8lab pcap inspect demo04.pcap        # detects the Ethernet link type and applies the receive rules
 tshark -X lua_script:ipv8_dissector_04.lua -r demo04.pcap
 ```
@@ -644,9 +641,9 @@ ipv8lab rineprot alerts --json
 # Status
 ipv8lab rineprot status --json
 
-# draft-04: RINE is 200.r.r.r, accepted only from an authorised RINE peer (Section 10.3)
-ipv8lab rineprot bgp8 200.5.3.7-10.0.0.0 --draft 04              # REJECT
-ipv8lab rineprot bgp8 200.5.3.7-10.0.0.0 --draft 04 --rine-peer  # ACCEPT
+# Under -04 RINE is 200.r.r.r, accepted only from an authorised RINE peer (Section 10.3)
+ipv8lab rineprot bgp8 200.5.3.7-10.0.0.0              # REJECT
+ipv8lab rineprot bgp8 200.5.3.7-10.0.0.0 --rine-peer  # ACCEPT
 ```
 
 ## ilinkprot
@@ -672,9 +669,9 @@ ipv8lab ilinkprot traps --json
 # Status
 ipv8lab ilinkprot status --json
 
-# draft-04: 222.r.r.r is a scoped Route Number, accepted only on a session where it was agreed
-ipv8lab ilinkprot bgp8 222.0.0.1-10.0.0.0 --draft 04                        # REJECT
-ipv8lab ilinkprot bgp8 222.0.0.1-10.0.0.0 --draft 04 --agreed 222.0.0.1    # ACCEPT
+# Under -04 222.r.r.r is a scoped Route Number, accepted only on a session where it was agreed
+ipv8lab ilinkprot bgp8 222.0.0.1-10.0.0.0                        # REJECT
+ipv8lab ilinkprot bgp8 222.0.0.1-10.0.0.0 --agreed 222.0.0.1    # ACCEPT
 ```
 
 ## spaceprot

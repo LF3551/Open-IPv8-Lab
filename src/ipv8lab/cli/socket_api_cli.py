@@ -1,7 +1,7 @@
 # Copyright 2026 Aleksei Aleinikov
 # SPDX-License-Identifier: Apache-2.0
 
-"""CLI for Socket API Compatibility mock per Section 6.2."""
+"""CLI for the socket API compatibility mock (AF_INET8 = 46, draft-04 Section 7.6)."""
 
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ def info(
     fields = [
         {"name": "sin8_family", "type": "sa_family_t", "description": "AF_INET8"},
         {"name": "sin8_port", "type": "in_port_t", "description": "port number"},
-        {"name": "sin8_asn", "type": "uint32_t", "description": "r.r.r.r ASN prefix"},
-        {"name": "sin8_addr", "type": "struct in_addr", "description": "n.n.n.n host address"},
+        {"name": "sin8_asn", "type": "uint32_t", "description": "Route Number (upper 32 bits)"},
+        {"name": "sin8_addr", "type": "struct in_addr", "description": "Local Address (IPv4)"},
     ]
     data: dict[str, object] = {
         "AF_INET": AF_INET,
@@ -134,7 +134,7 @@ def status(
     """Show Socket API module status."""
     data = {
         "module": "socket_api",
-        "spec": "draft-thain-ipv8-02 Section 6.2",
+        "spec": "draft-thain-ipv8-04 Section 7.6 (AF_INET8); struct layout: implementation guidance",
         "AF_INET8": AF_INET8,
         "sock_types": [t.name for t in SocketType],
     }

@@ -29,6 +29,39 @@ SKIP = re.compile(
     r"|^ipv8lab \S+ serve\b"
     r"|^ipv8lab bench\b"
 )
+TERMS_02 = re.compile(
+    r"ASN prefix|routing prefix|Tier 1|Tier 2|two-tier|host part|28-byte|28-octet|8to4", re.I
+)
+LEGACY_GROUPS = {
+    "zone",
+    "xlate8",
+    "xlate8lb",
+    "cf",
+    "route",
+    "rineprot",
+    "ilinkprot",
+    "vpc",
+    "whois8",
+    "prefixenf",
+    "interop",
+    "ilink",
+    "cgnat",
+    "arp8",
+    "multizone",
+    "mtls",
+    "nat8",
+}
+LEGACY_BGP8 = {
+    "init",
+    "add-peer",
+    "advertise",
+    "withdraw",
+    "select",
+    "rib",
+    "peers",
+    "status",
+    "demo",
+}
 BLOCK = re.compile(r"^```bash\n(.*?)^```", re.M | re.S)
 
 
@@ -99,4 +132,14 @@ def test_documented_commands_run(page, tmp_path, monkeypatch):
             old = OLD.findall(shown)
             if old:
                 failures.append(f"{command}: -02 notation in the output: {old[:3]}")
+            legacy = args[0] in LEGACY_GROUPS or (
+                args[0] == "bgp8" and args[1:2] and args[1] in LEGACY_BGP8
+            )
+            terms = [
+                line
+                for line in shown.splitlines()
+                if TERMS_02.search(line) and "draft-02" not in line
+            ]
+            if terms and not legacy:
+                failures.append(f"{command}: -02 terms in the output: {terms[:2]}")
     assert not failures, "\n".join(failures)

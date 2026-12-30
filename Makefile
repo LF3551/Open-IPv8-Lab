@@ -20,6 +20,7 @@ typecheck:
 
 test:
 	pytest -v
+	pytest -q --draft 02
 
 cov:
 	pytest -v --cov=ipv8lab --cov-report=term-missing --cov-report=xml

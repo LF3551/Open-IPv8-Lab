@@ -84,7 +84,7 @@ async function load() {
       card.className = 'card';
       card.innerHTML = `
         <h3>${n.name}<span class="badge">${n.address.display}</span></h3>
-        <div class="field"><span class="label">Full:</span><span class="value">${n.address.full_notation}</span></div>
+        <div class="field"><span class="label">Locator:</span><span class="value">${n.address.locator}</span></div>
         <div class="field"><span class="label">Routes:</span><span class="value">${n.route_count}</span></div>
         <div class="field"><span class="label">Inbox:</span><span class="value">${n.inbox_count}</span></div>
       `;
@@ -150,7 +150,7 @@ def _topology_json(sim: NetworkSimulator) -> dict[str, Any]:
     """Build topology data for the API."""
     nodes = []
     for name, node in sim.nodes.items():
-        addr_info = address_summary(node.address.full_notation)
+        addr_info = address_summary(str(node.address))  # written as the revision writes it
         nodes.append(
             {
                 "name": name,

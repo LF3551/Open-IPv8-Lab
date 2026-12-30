@@ -100,3 +100,25 @@ class TestDashboardServer:
 
         with pytest.raises(HTTPError, match="404"):
             urlopen(f"{server_url}/nonexistent")
+
+
+class TestRevisionNotation:
+    """The node cards and the API write addresses as the revision does."""
+
+    @pytest.mark.draft02
+    def test_api_input_follows_the_revision(self):
+        from ipv8lab import draft
+
+        sim = NetworkSimulator.load_config(
+            Path(__file__).parent.parent / "examples" / "two_asn_demo.yaml"
+        )
+        with draft.use("04"):
+            assert _topology_json(sim)["nodes"][0]["address"]["input"] == "64496-192.0.2.1"
+        with draft.use("02"):
+            assert _topology_json(sim)["nodes"][0]["address"]["input"] == "0.0.251.240.192.0.2.1"
+
+    def test_cards_show_the_locator_not_the_full_notation(self):
+        from ipv8lab.dashboard import _DASHBOARD_HTML
+
+        assert "${n.address.locator}" in _DASHBOARD_HTML
+        assert "full_notation" not in _DASHBOARD_HTML

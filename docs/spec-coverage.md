@@ -70,39 +70,39 @@ default), then [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain
 | 19.4 | Interior Link Convention Protection (222.0.0.0/8) | `ilink_protection.py` | ✅ |
 | 19.7 | /16 Minimum Prefix Enforcement at eBGP8 | `prefix_enforce.py` | ✅ |
 
-## Companion drafts
+## Other companion drafts
 
-| Draft | Topic | Module | Tests |
-|-------|-------|--------|:-----:|
-| draft-thain-whois8-00 | Standalone WHOIS8 protocol | `whois8_proto.py` | ✅ |
-| draft-thain-netlog8-00 | Standalone NetLog8 protocol | `netlog8_proto.py` | ✅ |
-| draft-thain-routing-protocols-00 | BGP8, IBGP8, OSPF8, IS-IS8 | `companions.py` | ✅ |
-| draft-thain-rine-00 | RINE peering fabric | `companions.py` | ✅ |
-| draft-thain-support8-00 | ARP8 with gratuitous announce | `companions.py` | ✅ |
-| draft-thain-zoneserver-00 | XLATE8 translation table | `companions.py` | ✅ |
-| draft-thain-update8-00 | Update8 and NIC certification | `companions.py` | ✅ |
-| draft-thain-wifi8-00 | WiFi8 protocol | `companions.py` | ✅ |
-| draft-thain-ipv8-mib-00 | SNMPv8 MIB | `companions.py` | ✅ |
+support8, zoneserver and routing-protocols are mapped section by section in the first table. The
+other companion drafts:
+
+| Draft | Topic | Module | Status |
+|-------|-------|--------|--------|
+| draft-thain-netlog8-00 | NetLog8 protocol: framing, collector, relay | `netlog8_proto.py` | implemented |
+| draft-thain-rine-00 | RINE peering | `route_space_protection.py` (200.r.r.r rules), `companions.py` | the -04 rules; the fabric is a stub |
+| draft-thain-update8-00 | Update8 and NIC certification | `companions.py` | stub from -02 |
+| draft-thain-wifi8-00 | WiFi8 | `companions.py` | stub from -02 |
+| draft-thain-ipv8-mib-00 | SNMPv8 MIB | `companions.py` | stub from -02 |
+| draft-thain-whois8-00 | WHOIS8 | `whois8_proto.py` | -02; deprecated by -04 for RPKI and ASPA |
 
 ## Infrastructure modules
 
 | Module | Purpose |
 |--------|---------|
-| `checksum.py` | CRC32 checksum utilities |
+| `checksum.py` | CRC32 of the -02 header |
 | `node.py` | Node abstraction for simulation |
-| `simulator.py` | Network simulator (YAML config, mesh) |
+| `simulator.py` | Network simulator (YAML config, mesh; -02 two-tier routing) |
 | `transport.py` | UDP transport (async send/receive) |
 | `udp_runner.py` | Async UDP node orchestration |
 | `capture.py` | Packet capture/replay (.iv8cap) |
-| `cf_dashboard.py` | CF performance dashboard (HTML, JSON API) |
+| `cf_dashboard.py` | -02 CF dashboard (HTML, JSON API) |
 | `dashboard.py` | Web dashboard (dark theme) |
 | `benchmark.py` | Performance benchmarks |
 | `plugin.py` | Plugin system |
 | `errors.py` | Error hierarchy |
 | `dump.py` | Hex dump & JSON output |
-| `whois8.py` | WHOIS8 mock resolver |
-| `integration.py` | End-to-end integration scenario |
-| `multizone.py` | Multi-zone simulation |
+| `whois8.py` | WHOIS8 mock resolver (-02) |
+| `integration.py` | End-to-end -02 scenario |
+| `multizone.py` | Multi-zone simulation (-02) |
 | `nat8.py` | NAT8 address translation gateway |
 | `netflow8.py` | NetFlow8 flow monitoring |
 | `qos.py` | QoS / traffic shaping |
