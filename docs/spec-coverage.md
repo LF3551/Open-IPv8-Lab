@@ -2,7 +2,34 @@
 
 # Spec Coverage
 
-Complete mapping of [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) sections to source modules.
+Mapping of the drafts' sections to source modules: draft-thain-ipv8-04 and its companions (the
+default), then [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html)
+(`--draft 02`).
+
+## draft-thain-ipv8-04 and its companions
+
+| Draft | Section | Topic | Module |
+|-------|:-------:|-------|--------|
+| ipv8-04 | 3–6 | Locator `<RN>-<LA>`, Route Number blocks, route spaces | `locator.py` |
+| ipv8-04 | 7.1, 7.3 | Shim, 8-over-4 | `shim.py` |
+| ipv8-04 | 7.4 | Fragmentation | `packet.py` |
+| ipv8-04 | 7.2 | Frames, captures, Wireshark dissector | `pcap04.py` |
+| ipv8-04 | 10.3 | Route Space Protection | `route_space_protection.py` |
+| ipv8-04 | A.1 | Removed and replaced features | `deprecation.py` |
+| support8-00 | Part I | ARP8 | `arp8.py` |
+| support8-00 | Part II | ICMPv8, traceroute8 | `icmp8.py` |
+| support8-00 | Part III | Route8 | `route8.py` |
+| support8-00 | Part IV | ACL8 | `acl8.py` |
+| support8-00 | Part V | DNS8 | `dns8.py` |
+| zoneserver-00 | 4, 8.4, 12.3 | The Zone Server pair | `zspair.py` |
+| zoneserver-00 | 5 | XLATE8 | `xlate8.py` |
+| zoneserver-00 | 6, 8, 9 | DHCP8, OAuth8, admission, interface modes | `zsadmit.py`, `oauth8.py`, `ed25519.py` |
+| zoneserver-00 | 7, 13 | DNS8 server, pool telemetry | `zsdns8.py` |
+| zoneserver-00 | 3, 10, 12 | Configuration, self-protection | `zsconfig.py` |
+| zoneserver-00 | 11 | WireGuard tunnels | `zstunnel.py` |
+| routing-protocols-00 | Part I | BGP8 | `bgp8.py` |
+| routing-protocols-00 | 3.4 | OSPF8, IS-IS8 | `igp8.py` |
+| routing-protocols-00 | Part II | BGP8x | `bgp8x.py` |
 
 ## draft-thain-ipv8-02
 

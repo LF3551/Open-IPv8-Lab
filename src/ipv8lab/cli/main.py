@@ -58,7 +58,7 @@ def main_options(
     draft: Optional[Draft] = typer.Option(
         None,
         "--draft",
-        help="draft-thain-ipv8 revision for every command: 02 or 04 (default: IPV8LAB_DRAFT, else 02).",
+        help="draft-thain-ipv8 revision for every command: 02 or 04 (default: IPV8LAB_DRAFT, else 04).",
     ),
 ) -> None:
     """Open-IPv8-Lab — Experimental userspace IPv8 toolkit."""

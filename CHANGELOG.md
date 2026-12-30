@@ -6,6 +6,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- **The default revision is now draft-thain-ipv8-04.** Commands, the Python API and the test suite
+  start on -04; `ipv8lab --draft 02`, `IPV8LAB_DRAFT=02` and `draft.use("02")` keep the -02
+  behaviour of earlier releases. Features that -04 removed still work and warn once under -04.
+- `pytest` starts on -04 and `pytest --draft 02` on -02; every test now sets `IPV8LAB_DRAFT` to the
+  revision it starts on, so CLI invocations inside tests follow it. CI runs the suite under both
+  revisions (before, CI ran -02 only).
+- README and documentation describe -04: a new [draft-04](docs/draft-04.md) page (choosing the
+  revision, what changed, the module map), the shim in Packet Format, -04 terms in the Glossary,
+  -04 and companion sections in Spec Coverage; pages that describe -02 say so.
+
 ### Added
 - draft-thain-ipv8-04 addressing in `ipv8lab.locator`: the canonical locator `<RN>-<LA>` (render and
   parse, RN as a decimal integer or four dotted octets, asn-simplification on or off), prefixes

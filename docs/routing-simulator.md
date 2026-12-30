@@ -2,6 +2,10 @@
 
 # Routing (Sections 8.7, 8.8)
 
+!!! note "draft-02"
+    This page describes the draft-thain-ipv8-02 behaviour, available with `ipv8lab --draft 02`.
+    The toolkit follows draft-thain-ipv8-04 by default: see [draft-04](draft-04.md).
+
 Per [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) Sections 8.7 and 8.8.
 
 ## Two-tier routing table (Section 8.7)

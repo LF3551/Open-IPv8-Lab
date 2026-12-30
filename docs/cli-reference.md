@@ -45,12 +45,13 @@ All commands support `--json` for machine-readable output.
 | [`ipv8lab whois8`](#whois8) | Standalone WHOIS8 protocol | whois8-00 |
 | [`ipv8lab netlog8proto`](#netlog8proto) | Standalone NetLog8 protocol | netlog8-00 |
 
-**Draft revision.** Commands follow draft-thain-ipv8-02 unless told otherwise:
-`ipv8lab --draft 04 <command>` for one command, or `IPV8LAB_DRAFT=04` for a shell. Commands that
-have their own `--draft` option use it first.
+**Draft revision.** Commands follow draft-thain-ipv8-04 unless told otherwise:
+`ipv8lab --draft 02 <command>` for one command, or `IPV8LAB_DRAFT=02` for a shell. Commands that
+have their own `--draft` option use it first. The examples below that pass `--draft 04` show it
+explicitly; it is the default.
 
 Commands for features that -04 removed or replaced (`whois8`, `prefixenf`, `interop`, `ilink`,
-`cgnat`) keep working as -02 features; under `--draft 04` they print one `[draft-04]` notice to
+`cgnat`) keep working as -02 features; under -04 they print one `[draft-04]` notice to
 stderr, so JSON on stdout stays intact.
 
 ---

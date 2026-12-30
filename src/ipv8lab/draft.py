@@ -3,9 +3,10 @@
 
 """Choosing the draft-thain-ipv8 revision the toolkit follows.
 
-The toolkit was written for -02.  Revision -04 changes the wire format and the
-address notation, so commands that are affected take ``--draft 02|04``.  The
-default stays ``02`` until the -04 core is complete; see the roadmap.
+The toolkit was written for -02 and now follows -04 by default.  Revision -04
+changes the wire format and the address notation, so commands that are affected
+take ``--draft 02|04``; ``--draft 02`` (or ``IPV8LAB_DRAFT=02``) keeps the -02
+behaviour.
 """
 
 from __future__ import annotations
@@ -24,8 +25,8 @@ class Draft(str, Enum):
     D04 = "04"
 
 
-DEFAULT_DRAFT = Draft.D02
-DRAFT_HELP = "draft-thain-ipv8 revision to follow: 02 or 04. Default: ipv8lab --draft, IPV8LAB_DRAFT, else 02."
+DEFAULT_DRAFT = Draft.D04
+DRAFT_HELP = "draft-thain-ipv8 revision to follow: 02 or 04. Default: ipv8lab --draft, IPV8LAB_DRAFT, else 04."
 ENV_VAR = "IPV8LAB_DRAFT"
 
 

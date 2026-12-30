@@ -137,29 +137,29 @@
 - [x] Cloud Provider VPC simulation (zone prefix → VPC mapping) per Section 17
 - [x] RINE Prefix Protection (100.x.x.x filtering, SEC-ALERT) per Section 19.3
 
-## Next: draft-thain-ipv8-04
+## v0.20 — draft-thain-ipv8-04 by default
 
-The toolkit follows -02. Revisions [-03 and -04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) rework the protocol, so
-the core moves first and the -02 behaviour stays available behind a `--draft 02` option during the transition.
+Revisions [-03 and -04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) rework the protocol. The toolkit now follows -04
+and its companion drafts by default; the -02 behaviour stays available with `--draft 02`.
 
-### Core (v0.20)
+### Core
 
 - [x] Wire format: 12-octet shim (Version, reserved bits and 24-bit Cost Factor, then Source and Destination Route Number)
       in front of an unchanged IPv4 packet, replacing the 28-octet header (Section 7)
 - [x] 8-over-4: the same packet inside an outer IPv4 header with the IPv8-in-IPv4 protocol number
-- [ ] Route Number (RN) terminology in place of the ASN prefix
+- [x] Route Number (RN) terminology in place of the ASN prefix (README and documentation; -02 pages marked as such)
 - [x] Canonical address notation `<RN>-<LA>`; the dotted eight-octet form accepted on input only
 - [x] Route spaces: public, private (127), scoped (222) and Route Connect (201), and the rule that routes never cross them
 - [x] Reserved blocks: 223 experimental, 224 internal masking, 225–239 future use, 240–254 IANA-reserved, 255 system use
 - [x] RINE moved from `100.r.r.r` to `200.r.r.r`
 - [x] EtherType `0x88B5` (IEEE 802 Local Experimental) in PCAP export and the Wireshark dissector
 
-### Supporting changes (v0.21)
+### Companion drafts
 
 - [x] ICMPv8 as ordinary ICMP inside the IPv8 packet, addressed to the source RN (`ipv8lab.icmp8`, support8 Part II)
 - [x] traceroute8 markers: RN change, RINE, XLATE8, scoped link (support8 Section 3.6)
 - [x] ARP8 three-step resolution and the ARP8 subnet query (`ipv8lab.arp8`, support8 Part I)
-- [ ] Primary RN from DHCP option 222 (DHCP8)
+- [x] Primary RN in DHCP option 222, server side (`ipv8lab.zsadmit`); the host side is not modelled
 - [x] DNS8: A8 and ZS records, handles from `198.18.0.0/15` for IPv4-only clients, availability (`ipv8lab.dns8`, support8 Part V)
 - [x] Route8: dispatch, forwarding modes (native, Provider Edge, per-RN table), VRF names, RN resolution through DNS, wildcard RNs (`ipv8lab.route8`, support8 Part III)
 - [x] ACL8: three layers (manual, auto-ACL from JWT claims with program and service identity, default deny), `<RN>-<LA>` rules with wildcard masks, DNS policy normal / strict (`ipv8lab.acl8`, support8 Part IV)
@@ -174,6 +174,8 @@ the core moves first and the -02 behaviour stays available behind a `--draft 02`
 - [x] WHOIS8 marked deprecated in favour of RPKI and ASPA
 - [x] Features -04 removed or replaced (/16 minimum prefix, interop prefix and ASNs, interior link
       convention, -02 CGNAT, PVRST, compliance tiers, NIC rate limits) warn under `--draft 04`
+
+- [x] Default revision switched to -04; CI runs the suite under both revisions
 
 ## Future
 

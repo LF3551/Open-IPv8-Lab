@@ -30,8 +30,11 @@ jobs:
       - name: Type check with mypy
         run: mypy src/ipv8lab/ --ignore-missing-imports
 
-      - name: Run tests
+      - name: Run tests (draft-04, the default)
         run: pytest -v --cov=ipv8lab --cov-report=xml
+
+      - name: Run tests under draft-02
+        run: pytest -q --draft 02
 
       - name: Upload coverage to Codecov
         if: matrix.python-version == '3.13'

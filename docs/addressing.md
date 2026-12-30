@@ -2,6 +2,11 @@
 
 # IPv8 Addressing (Sections 3, 4, 6)
 
+!!! note "draft-04"
+    The first three sections describe draft-02. The draft-04 locator `<RN>-<LA>`, ARP8, DNS8, Route8,
+    ACL8 and XLATE8 follow from [draft-thain-ipv8-04 locators](#draft-thain-ipv8-04-locators); see also
+    [draft-04](draft-04.md).
+
 Per [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) Sections 3–4 and 6.
 
 ## Address format (Section 3.1)
@@ -66,8 +71,8 @@ ASN 64496 → 0x0000FBF0 → 0.0.251.240
 ## draft-thain-ipv8-04 locators
 
 Revision -04 renames the halves of the address and gives it a new canonical text form. The
-`ipv8lab.locator` module implements it; the rest of the toolkit still follows -02 for now (see the
-[roadmap](roadmap.md#next-draft-thain-ipv8-04)).
+`ipv8lab.locator` module implements it, and the toolkit follows -04 by default (see
+[draft-04](draft-04.md)).
 
 - The upper 32 bits are the **Route Number (RN)**, the lower 32 bits the **Local Address (LA)**.
 - The canonical form is the **locator** `<RN>-<LA>` (Section 3). An RN whose leading octet is zero
