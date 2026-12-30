@@ -45,15 +45,18 @@ def test_root_files_match_the_generators(tmp_path, revision, capture, dissector)
 @pytest.mark.skipif(TSHARK is None, reason="tshark is not installed")
 @pytest.mark.wireshark
 @pytest.mark.parametrize(("revision", "capture", "dissector"), PAIRS)
-def test_tshark_decodes_every_frame_of_each_pair(revision, capture, dissector):
+def test_tshark_decodes_every_frame_of_each_pair(tmp_path, revision, capture, dissector):
     assert TSHARK is not None
+    # Byte-for-byte copies: tshark on the CI runner may not read files under the checkout.
+    for name in (capture, dissector):
+        shutil.copyfile(ROOT / name, tmp_path / name)
     result = subprocess.run(
         [
             TSHARK,
             "-X",
-            f"lua_script:{ROOT / dissector}",
+            f"lua_script:{tmp_path / dissector}",
             "-r",
-            str(ROOT / capture),
+            str(tmp_path / capture),
             "-T",
             "fields",
             "-e",
