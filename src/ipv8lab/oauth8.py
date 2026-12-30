@@ -22,7 +22,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ipv8lab import ed25519, locator
 from ipv8lab.errors import IPv8LabError
@@ -63,6 +63,49 @@ class Issuer:
         body = {"iss": self.name, **claims}
         signing_input = f"{_b64(json.dumps(header, separators=(',', ':')).encode())}.{_b64(json.dumps(body, separators=(',', ':')).encode())}"
         return f"{signing_input}.{_b64(ed25519.sign(secret, signing_input.encode()))}"
+
+
+@dataclass
+class KeyStore:
+    """The Zone Server's signing keys (zoneserver-00 Sections 8.1 and 15).
+
+    Signing keys are held here and never exported through the management interface.
+    Rotation installs a new key and drops the old one from the issuer's key set, which
+    revokes every token the old key signed.
+    """
+
+    name: str
+    kid: str
+    _secret: bytes = field(repr=False)
+    events: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if len(self._secret) != 32:
+            raise TokenError("An Ed25519 secret key is 32 octets")
+
+    @property
+    def issuer(self) -> Issuer:
+        """The issuer identity and the public key set the Zone Servers of one RN share."""
+        return Issuer(self.name, {self.kid: ed25519.public_key(self._secret)})
+
+    def issue(self, claims: Mapping[str, object]) -> str:
+        return self.issuer.issue(self.kid, self._secret, claims)
+
+    def export(self, *, via_management_interface: bool) -> bytes:
+        if via_management_interface:
+            raise TokenError("Signing keys are never exported through the management interface")
+        return self._secret  # to the pair member's key store, over the synchronisation channel
+
+    def rotate(self, kid: str, secret: bytes) -> None:
+        if kid == self.kid:
+            raise TokenError("A rotated key needs a new key ID")
+        if len(secret) != 32:
+            raise TokenError("An Ed25519 secret key is 32 octets")
+        old = self.kid
+        self.kid, self._secret = kid, secret
+        self.events.append(
+            f"Signing key rotated from {old} to {kid}: tokens signed by {old} are revoked"
+        )
 
 
 @dataclass(frozen=True, slots=True)

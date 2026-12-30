@@ -436,10 +436,10 @@ def test_ipv4_neighbour_takes_the_rn_of_its_subnet_not_the_rn_asked():
 
 def test_step_one_lost_resolved_at_step_two():
     class LosesExactRequests(Device):
-        def answer(self, request):
+        def answer(self, request, now_ms=0):
             if request.is_arp8 and request.target[0] != arp8.BROADCAST_RN:
                 return None  # the first request was lost
-            return super().answer(request)
+            return super().answer(request, now_ms)
 
     r = resolver(LosesExactRequests(mac(2), [(RN, ip("10.20.30.14"))]))
     entry = r.resolve(RN, ip("10.20.30.14"))
@@ -519,3 +519,61 @@ def test_wireshark_decodes_arp8(tmp_path):
         "0x0806|0x88b5|8|26|0000000000000000|",
         "0x0806|0x88b5|8|27|001104240a0a0afe|",
     ]
+
+
+# --- Limits (Sections 2.6.5 and 2.8) ------------------------------------------------------
+
+
+class TestLimits:
+    def test_at_most_254_secondaries(self):
+        addresses = [(64500, 0x0A000001 + i) for i in range(255)]  # one primary and 254 secondaries
+        device = arp8.Device(b"\x02" * 6, addresses)
+        with pytest.raises(InvalidPacketError, match="254"):
+            device.add_address(64500, 0x0B000001)
+        with pytest.raises(InvalidPacketError, match="254"):
+            arp8.Device(b"\x02" * 6, [*addresses, (64500, 0x0B000001)])
+        small = arp8.Device(b"\x02" * 6, addresses[:254])
+        small.add_address(64500, 0x0B000001)
+        assert len(small.addresses) == 255
+
+    def test_answers_rate_limited_per_source_mac(self):
+        device = arp8.Device(b"\x02" * 6, [(64500, 0x0A000001)], answers_per_second=2)
+
+        def ask(mac: bytes) -> arp8.ARPPacket:
+            return arp8.ARPPacket(
+                arp8.Op.REQUEST, mac, (64500, 9), arp8.ZERO_MAC, (64500, 0x0A000001)
+            )
+
+        a, b = b"\x0a" * 6, b"\x0b" * 6
+        assert device.answer(ask(a), 0) and device.answer(ask(a), 500)
+        assert device.answer(ask(a), 999) is None  # the third within one second
+        assert device.answer(ask(b), 999) is not None  # per source MAC
+        assert device.answer(ask(a), 1000) is not None  # the first one has aged out
+
+    def test_the_rate_table_stays_bounded(self):
+        device = arp8.Device(b"\x02" * 6, [(64500, 0x0A000001)], answers_per_second=1)
+        for i in range(1024 + 50):  # the lab tracks at most 1024 senders
+            mac = i.to_bytes(6, "big")
+            device.answer(
+                arp8.ARPPacket(
+                    arp8.Op.REQUEST, mac, (64500, 1), arp8.ZERO_MAC, (64500, 0x0A000001)
+                ),
+                i,
+            )
+        assert len(device._answered) == 1024
+
+    def test_unanswered_requests_do_not_grow_state_without_bound(self):
+        r = arp8.ARP8Resolver(b"\x01" * 6, (64500, 0x0A000001), arp8.Segment([]))
+        for i in range(256 + 100):  # the lab bounds failed entries at 256
+            r.resolve(64500, 0x0A100000 + i, now_ms=i)
+        failed = [e for e in r.cache.values() if e.mode is arp8.Mode.FAILED]
+        assert len(failed) == 256
+        assert min(e.la for e in failed) == 0x0A100000 + 100  # the oldest went first
+
+    def test_answered_entries_are_never_evicted_for_failed_ones(self):
+        seg = arp8.Segment([arp8.Device(b"\x09" * 6, [(64500, 0x0A000009)])])
+        r = arp8.ARP8Resolver(b"\x01" * 6, (64500, 0x0A000001), seg)
+        r.resolve(64500, 0x0A000009, now_ms=0)
+        for i in range(256 + 10):
+            r.resolve(64500, 0x0A100000 + i, now_ms=1 + i)
+        assert r.cache[(64500, 0x0A000009)].mode is arp8.Mode.IPV8

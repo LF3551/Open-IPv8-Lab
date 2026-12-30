@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import ipaddress
 import struct
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
 
@@ -43,6 +44,12 @@ RECONFIRM_MS = 30_000
 RECONFIRM_LIMIT = 3
 IDLE_MS = 300_000
 MAX_SUBNETS = 255
+MAX_SECONDARIES = 254
+"""Section 2.6.5: more than 254 secondary IPv8 addresses on one interface are refused."""
+MAX_FAILED_ENTRIES = 256
+"""Section 2.8: no unbounded state for unanswered requests; the oldest failed entries go first."""
+MAX_LIMITED_SOURCES = 1024
+"""Senders tracked by the answer rate limit; the table itself must stay bounded."""
 DEFEND_INTERVAL_MS = 10_000  # RFC 5227
 
 
@@ -148,6 +155,37 @@ class Device:
     mac: bytes
     addresses: list[tuple[int, int]]  # (RN, LA); an IPv4-only device's RN is ignored
     ipv8: bool = True
+    answers_per_second: int | None = None
+    """Section 2.8 (SHOULD): answers per source MAC per second; None answers every request."""
+    _answered: OrderedDict[bytes, deque[int]] = field(default_factory=OrderedDict, repr=False)
+
+    def __post_init__(self) -> None:
+        if len(self.addresses) > 1 + MAX_SECONDARIES:
+            raise InvalidPacketError(
+                f"At most {MAX_SECONDARIES} secondary IPv8 addresses on one interface (Section 2.6.5)"
+            )
+
+    def add_address(self, rn: int, la: int) -> None:
+        """Configure one more address; the 255th secondary is refused."""
+        if len(self.addresses) >= 1 + MAX_SECONDARIES:
+            raise InvalidPacketError(
+                f"At most {MAX_SECONDARIES} secondary IPv8 addresses on one interface (Section 2.6.5)"
+            )
+        self.addresses.append((rn, la))
+
+    def _within_rate(self, sender: bytes, now_ms: int) -> bool:
+        if self.answers_per_second is None:
+            return True
+        window = self._answered.pop(sender, None) or deque()
+        while window and now_ms - window[0] >= 1000:
+            window.popleft()
+        allowed = len(window) < self.answers_per_second
+        if allowed:
+            window.append(now_ms)
+        self._answered[sender] = window  # most recent last
+        while len(self._answered) > MAX_LIMITED_SOURCES:
+            self._answered.popitem(last=False)
+        return allowed
 
     def holds_la(self, la: int) -> tuple[int, int] | None:
         for rn, address_la in self.addresses:
@@ -155,9 +193,11 @@ class Device:
                 return rn, address_la
         return None
 
-    def answer(self, request: ARPPacket) -> ARPPacket | None:
+    def answer(self, request: ARPPacket, now_ms: int = 0) -> ARPPacket | None:
         """Answer as Section 2.3 says: only for addresses configured on this interface."""
         if request.op != Op.REQUEST:
+            return None
+        if not self._within_rate(request.sender_mac, now_ms):
             return None
         if request.is_arp8:
             if not self.ipv8:
@@ -187,7 +227,11 @@ class Segment:
 
     def broadcast(self, now_ms: int, request: ARPPacket) -> list[ARPPacket]:
         self.log.append((now_ms, request))
-        return [a for d in self.devices if d.mac != request.sender_mac and (a := d.answer(request))]
+        return [
+            a
+            for d in self.devices
+            if d.mac != request.sender_mac and (a := d.answer(request, now_ms))
+        ]
 
 
 # --- Subnet table (Section 2.6) ------------------------------------------------------------
@@ -349,6 +393,12 @@ class ARP8Resolver:
                     self._duplicate_event(locator.render_locator(rn, la), existing.mac, mac)
                 )
         self.cache[(rn, la)] = entry
+        if mode is Mode.FAILED:
+            failed = [k for k, e in self.cache.items() if e.mode is Mode.FAILED]
+            for key in sorted(failed, key=lambda k: self.cache[k].last_used_ms)[
+                : max(0, len(failed) - MAX_FAILED_ENTRIES)
+            ]:
+                del self.cache[key]
         return entry
 
     def _entry_for_la(self, la: int) -> Entry | None:

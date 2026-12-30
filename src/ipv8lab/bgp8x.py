@@ -392,6 +392,7 @@ class SunTzu:
     thresholds: Thresholds = field(default_factory=Thresholds)
     neighbors: dict[str, Neighbor] = field(default_factory=dict)
     events: list[dict[str, object]] = field(default_factory=list)
+    detector: AnomalyDetector = field(default_factory=AnomalyDetector)
     _blocked: set[str] = field(default_factory=set)  # persists across resets and reboots
 
     def __post_init__(self) -> None:
@@ -426,13 +427,24 @@ class SunTzu:
         now_s: float,
         *,
         anomaly_delta: int | None = None,
+        computed: Components | None = None,
     ) -> int | None:
-        """Score one advertisement; return the CF used for path selection, or None when routes are rejected."""
+        """Score one advertisement; return the CF used for path selection, or None when routes are rejected.
+
+        Given the locally *computed* components, the CF-ANOMALY checks of Section 4.6 run
+        here, and an anomaly triggers the trust transition at once (Section 4.6: MUST).
+        """
         n = self.neighbors[address]
         n.advertised, n.local = advertised, local
         mode = self.effective_mode(n)
         if mode is Mode.OFF:
             return advertised
+        if computed is not None:
+            found = self.detector.check(n.asn, advertised, computed, now_s)
+            self.events.extend(found)
+            if found:
+                delta = abs(advertised - computed.cf)
+                anomaly_delta = delta if anomaly_delta is None else max(anomaly_delta, delta)
         if local <= 0:
             raise BGP8xError("The local calculated CF must be positive")
         n.ratios.append(abs(advertised - local) / local)
@@ -445,6 +457,17 @@ class SunTzu:
             n.anomalies.popleft()
         self._transition(n, anomaly_delta)
         return self.accepted(n)
+
+    def route_space_violation(self, address: str, now_s: float) -> None:
+        """A route-space rejection of this peer's advertisement (Section 5.2, SHOULD) counts as an anomaly."""
+        n = self.neighbors[address]
+        if self.effective_mode(n) is Mode.OFF:
+            return
+        n.anomalies.append(now_s)
+        while n.anomalies and now_s - n.anomalies[0] >= DAY_S:
+            n.anomalies.popleft()
+        if n.state is State.PENALIZED and len(n.anomalies) >= 3:
+            self._move(n, State.BLOCKED, "anomaly", 2)
 
     def accepted(self, n: Neighbor) -> int | None:
         if self.effective_mode(n) is not Mode.ENFORCE:

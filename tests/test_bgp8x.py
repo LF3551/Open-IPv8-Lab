@@ -486,3 +486,69 @@ class TestSunTzu:
         assert s.summary()[2].endswith("94%")
         s.force("a", State.BLOCKED)
         assert "Accepted CF........... rejected" in s.detail("a")
+
+
+# --- Anomalies drive trust (4.6 MUST) and route-space rejections count (5.2 SHOULD) ------------
+
+
+class TestAnomaliesDriveTrust:
+    def ny(self) -> bgp8x.Components:
+        return bgp8x.components(Measurements(75_000, 0.02, 90, 100, 365, 400, 0, 5_500))
+
+    def verified(self) -> SunTzu:
+        s = SunTzu(mode=Mode.ENFORCE, thresholds=Thresholds(probationary=1))
+        s.establish("a", 13335)
+        s.advertisement("a", self.ny().cf, self.ny().cf, 0, computed=self.ny())
+        assert s.neighbors["a"].state is State.VERIFIED
+        return s
+
+    def test_a_severe_anomaly_penalizes_at_once(self):
+        s = self.verified()
+        cf = self.ny().cf
+        s.advertisement("a", cf - 600_000_000, cf, 1, computed=self.ny())  # manipulation, delta 6e8
+        assert s.neighbors["a"].state is State.PENALIZED
+        kinds = [e["event"] for e in s.events]
+        assert "CF-ANOMALY" in kinds and kinds[-1] == "CF-TRUST-CHANGE"
+        assert s.events[-1]["trigger"] == "anomaly"
+
+    def test_a_smaller_anomaly_is_logged_and_counted(self):
+        s = self.verified()
+        cf = self.ny().cf
+        s.advertisement("a", cf - 200_000_000, cf, 1, computed=self.ny())  # > 1e8: manipulation
+        assert s.neighbors["a"].state is State.VERIFIED and len(s.neighbors["a"].anomalies) == 1
+        assert s.events[-1]["reason"] == "manipulation"
+
+    def test_no_anomaly_no_count(self):
+        s = self.verified()
+        s.advertisement("a", self.ny().cf, self.ny().cf, 1, computed=self.ny())
+        assert not s.neighbors["a"].anomalies
+
+    def test_explicit_delta_still_works_alongside(self):
+        s = self.verified()
+        cf = self.ny().cf
+        s.advertisement("a", cf - 200_000_000, cf, 1, computed=self.ny(), anomaly_delta=900_000_000)
+        assert s.neighbors["a"].state is State.PENALIZED
+
+    def test_route_space_violations_count_towards_blocking(self):
+        s = self.verified()
+        cf = self.ny().cf
+        s.advertisement("a", cf - 600_000_000, cf, 1, computed=self.ny())  # PENALIZED, one anomaly
+        s.route_space_violation("a", 2)
+        assert s.neighbors["a"].state is State.PENALIZED
+        s.route_space_violation("a", 3)
+        assert s.neighbors["a"].state is State.BLOCKED and s.events[-1]["new_state"] == "BLOCKED"
+
+    def test_violations_older_than_a_day_do_not_count(self):
+        s = self.verified()
+        cf = self.ny().cf
+        s.advertisement("a", cf - 600_000_000, cf, 0, computed=self.ny())
+        s.route_space_violation("a", 86_400)
+        s.route_space_violation("a", 86_401)
+        assert s.neighbors["a"].state is State.PENALIZED  # the first anomaly has aged out
+
+    def test_off_mode_ignores_everything(self):
+        s = SunTzu(mode=Mode.OFF)
+        s.establish("a", 1)
+        s.route_space_violation("a", 0)
+        assert s.advertisement("a", 1, self.ny().cf, 0, computed=self.ny()) == 1
+        assert s.events == [] and not s.neighbors["a"].anomalies
