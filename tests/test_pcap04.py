@@ -207,10 +207,19 @@ class TestCLI:
             == 1
         )
 
-    def test_write_default_is_still_02(self, tmp_path):
+    def test_write_under_02(self, tmp_path):
         out = tmp_path / "w.pcap"
         assert self.run("pcap", "write", str(out)).exit_code == 0
         assert records(out)[0] == 147
+
+    def test_write_by_default_is_04(self, tmp_path, monkeypatch):
+        from ipv8lab import draft
+
+        monkeypatch.delenv("IPV8LAB_DRAFT", raising=False)
+        draft.set_current(draft.default_for_process())
+        out = tmp_path / "w.pcap"
+        assert self.run("pcap", "write", str(out)).exit_code == 0
+        assert records(out)[0] == 1  # Ethernet, EtherType 0x88B5
 
     def test_demo(self, tmp_path):
         out = tmp_path / "d.pcap"

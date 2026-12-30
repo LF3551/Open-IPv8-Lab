@@ -12,11 +12,11 @@
 [![codecov](https://codecov.io/gh/LF3551/Open-IPv8-Lab/graph/badge.svg)](https://codecov.io/gh/LF3551/Open-IPv8-Lab)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20201237.svg)](https://doi.org/10.5281/zenodo.20201237)
 
-Experimental userspace toolkit implementing [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) — the Internet Protocol Version 8 specification. **58 modules**, **35 CLI commands**, **1827 tests**.
+Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols. **80 modules**, **36 CLI commands**, **2859 tests**.
 
 > **Educational project.** Not an official IPv8 implementation, not production networking software.
 
-> **Spec revision.** This release follows draft-thain-ipv8-02. The current revision is [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026), which the maintainer of this project has co-authored since -03. Revisions -03 and -04 change the wire format (a 12-octet shim in front of an unchanged IPv4 packet replaces the 28-octet header), the canonical address notation (`<RN>-<LA>`) and the reserved blocks (RINE moves to `200.r.r.r`, `222` becomes scoped Route Numbers), and they deprecate WHOIS8. Output from this toolkit therefore matches -02, not the current draft. Moving the core to -04 is on the [roadmap](docs/roadmap.md#next-draft-thain-ipv8-04).
+> **Spec revision.** Since 0.20.0 the toolkit follows [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026) by default; the maintainer of this project has co-authored the draft since -03. -04 puts a 12-octet shim in front of an unchanged IPv4 packet, writes addresses as `<RN>-<LA>` (a Route Number and a Local Address), separates route spaces, moves RINE to `200.r.r.r` and deprecates WHOIS8. The -02 behaviour of earlier releases stays available with `ipv8lab --draft 02` or `IPV8LAB_DRAFT=02`. See **[draft-04](docs/draft-04.md)**.
 
 Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF3551)).
 
@@ -53,33 +53,32 @@ brew install LF3551/open-ipv8-lab/open-ipv8-lab
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Parse an IPv8 address
-ipv8lab addr parse 64496.192.0.2.1
+# Parse an IPv8 address: <Route Number>-<Local Address>
+ipv8lab addr parse 64496-192.0.2.1
 
-# Build a packet
-ipv8lab packet build --src 64496.192.0.2.1 --dst 64497.198.51.100.7 --payload "hello"
+# Build a packet: the 12-octet shim in front of an IPv4 packet
+ipv8lab packet build --src 64496-192.0.2.1 --dst 64497-198.51.100.7 --payload "hello"
 
-# Routing simulation
-ipv8lab route simulate --config examples/two_asn_demo.yaml
+# Route spaces: a private RN never crosses an inter-AS session
+ipv8lab spaceprot adv 127.1.1.1
 
-# Zone Server lifecycle
-ipv8lab zone init --prefix 127.1.0.0
-ipv8lab zone status --json
+# traceroute8 with the RN-change, scoped-link and RINE markers
+ipv8lab traceroute support8
 
-# Security filtering
-ipv8lab ilinkprot bgp8 64496.222.0.0.1
-ipv8lab prefixenf check 64496.10.1.0.0 24 --peer-asn 64497
-
-# WHOIS8 registry
-ipv8lab whois8 register 64496 "Example Corp" --rir ARIN
-ipv8lab whois8 lookup 64496
-
-# Export to Wireshark
+# Export to Wireshark (EtherType 0x88B5) with the Lua dissector
 ipv8lab pcap demo -o demo.pcap
 ipv8lab pcap dissector -o ipv8_dissector.lua
 
+# Routing simulation and the Zone Server lifecycle
+ipv8lab route simulate --config examples/two_asn_demo.yaml
+ipv8lab zone init --prefix 127.1.0.0
+
+# The -02 behaviour of earlier releases
+ipv8lab --draft 02 addr parse 64496.192.0.2.1
+ipv8lab --draft 02 whois8 lookup 64496
+
 # JSON output on any command
-ipv8lab addr parse 64496.192.0.2.1 --json
+ipv8lab addr parse 64496-192.0.2.1 --json
 ```
 
 ➜ **[More examples](docs/examples.md)** — 10 step-by-step walkthroughs
@@ -88,7 +87,27 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 
 ## Features
 
-### Core Protocol Stack
+### draft-thain-ipv8-04 and its companion drafts
+
+Python modules, mapped section by section in **[draft-04](docs/draft-04.md)**:
+
+| Draft | Feature | Module |
+|-------|---------|--------|
+| ipv8-04 | Locator `<RN>-<LA>`, Route Number blocks, route spaces | `locator` |
+| ipv8-04 | 12-octet shim, 8-over-4, fragmentation | `shim`, `packet` |
+| ipv8-04 | Route Space Protection | `route_space_protection` (`ipv8lab spaceprot`) |
+| ipv8-04 | Frames and captures, Wireshark dissector | `pcap04` (`ipv8lab pcap`) |
+| support8-00 | ARP8, ICMPv8 and traceroute8, Route8, ACL8, DNS8 | `arp8`, `icmp8`, `route8`, `acl8`, `dns8` |
+| zoneserver-00 | XLATE8, the Zone Server pair, DHCP8, OAuth8, DNS8 server, configuration, WireGuard tunnels | `xlate8`, `zspair`, `zsadmit`, `oauth8`, `zsdns8`, `zsconfig`, `zstunnel` |
+| routing-protocols-00 | BGP8 (VPNv4, native NLRI8, community form), OSPF8, IS-IS8 | `bgp8`, `igp8` |
+| routing-protocols-00 | BGP8x: Cost Factor, Sun Tzu trust verification | `bgp8x` |
+
+### Features from draft-02
+
+These work under both revisions. Those that -04 removed or replaced print a `Draft04Warning`
+under -04 and behave as before with `--draft 02`.
+
+#### Core Protocol Stack
 
 | Feature | CLI | Spec |
 |---------|-----|:----:|
@@ -101,7 +120,7 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 | 8to4 tunnelling | — | §13.3 |
 | DNS A8 records (even/odd pair) | — | §7 |
 
-### Zone Server & Services
+#### Zone Server & Services
 
 | Feature | CLI | Spec |
 |---------|-----|:----:|
@@ -110,7 +129,7 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 | mTLS encryption layer | `ipv8lab mtls` | — |
 | Cloud Provider VPC mapping | `ipv8lab vpc` | §17 |
 
-### Routing & Traffic
+#### Routing & Traffic
 
 | Feature | CLI | Spec |
 |---------|-----|:----:|
@@ -123,7 +142,7 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 | ARP8-driven version selection | `ipv8lab arp8` | §2 |
 | Inter-Company Interop | `ipv8lab interop` | §4.6–4.7 |
 
-### Security & Compliance
+#### Security & Compliance
 
 | Feature | CLI | Spec |
 |---------|-----|:----:|
@@ -135,7 +154,7 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 | PVRST spanning tree | — | §17.4 |
 | NIC rate limits | — | §17.5 |
 
-### Companion Protocols
+#### Companion Protocols
 
 | Feature | CLI | Draft |
 |---------|-----|-------|
@@ -143,7 +162,7 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 | NetLog8 protocol (wire framing, collector, relay) | `ipv8lab netlog8proto` | netlog8-00 |
 | BGP8, OSPF8, IS-IS8, RINE, ARP8, XLATE8, WiFi8, SNMPv8 | — | 7 companion drafts |
 
-### Operations & Tooling
+#### Operations & Tooling
 
 | Feature | CLI |
 |---------|-----|
@@ -166,14 +185,15 @@ ipv8lab addr parse 64496.192.0.2.1 --json
 ## Example Output
 
 ```
-$ ipv8lab addr parse 64496.192.0.2.1
+$ ipv8lab addr parse 64496-192.0.2.1
 
-Input                64496.192.0.2.1
-Format               ASN dot notation
-ASN                  64496
-Routing prefix       0.0.251.240
-Host part            192.0.2.1
-Full notation        0.0.251.240.192.0.2.1
+Input                 64496-192.0.2.1
+Format                Locator <RN>-<LA> (draft-04)
+Locator               64496-192.0.2.1
+Route Number          64496
+Local Address         192.0.2.1
+Route space           public
+RN block              RIR-allocated conventional ASN pool (Active)
 ```
 
 ---
@@ -181,10 +201,11 @@ Full notation        0.0.251.240.192.0.2.1
 ## Testing
 
 ```bash
-pytest -v
+pytest -v              # draft-04, the default
+pytest -v --draft 02   # the same suite starting on draft-02
 ```
 
-1827 tests covering all 58 modules.
+2859 tests covering all 80 modules; CI runs both.
 
 ---
 
@@ -192,14 +213,15 @@ pytest -v
 
 | Doc | Description |
 |-----|-------------|
+| **[draft-04](docs/draft-04.md)** | What -04 changed, choosing the revision, module map |
 | **[Examples](docs/examples.md)** | 10 step-by-step walkthroughs |
-| **[CLI Reference](docs/cli-reference.md)** | All 35 commands with usage examples |
+| **[CLI Reference](docs/cli-reference.md)** | All 36 commands with usage examples |
 | **[Python API](docs/python-api.md)** | Using ipv8lab as a Python library |
-| **[Spec Coverage](docs/spec-coverage.md)** | Full draft-thain-ipv8-02 mapping |
+| **[Spec Coverage](docs/spec-coverage.md)** | draft-04, its companions and draft-02, section by section |
 | **[Architecture](docs/architecture.md)** | Module categories & dependencies |
 | [Overview](docs/overview.md) | Project overview |
 | [Addressing](docs/addressing.md) | IPv8 address format (Sections 3, 4, 6) |
-| [Packet Format](docs/packet-format.md) | 28-byte header (Section 5.1) |
+| [Packet Format](docs/packet-format.md) | The -04 shim and the -02 28-byte header |
 | [Routing Simulator](docs/routing-simulator.md) | Two-tier routing (Sections 8.7, 8.8) |
 | [Testbed](docs/testbed.md) | Local testbed setup |
 | [Glossary](docs/glossary.md) | Key terms and abbreviations |

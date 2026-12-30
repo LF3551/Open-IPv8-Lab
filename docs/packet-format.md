@@ -1,8 +1,38 @@
 [← Home](index.md)
 
-# IPv8 Packet Header (Section 5.1)
+# IPv8 Packet Format
 
-Per [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) Section 5.1.
+## draft-04: the shim (Section 7.1)
+
+The default. A 12-octet shim in front of an unchanged IPv4 packet; the Local Addresses are the
+IPv4 source and destination, so adding or removing the shim never touches the IPv4 header or its
+checksum (`ipv8lab.shim`).
+
+```
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|Version|  Rsvd |                Cost Factor (CF)               |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                     Source Route Number                       |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                  Destination Route Number                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+|                      IPv4 packet [RFC791]                     |
++-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+```
+
+| Field | Value |
+|-------|-------|
+| Version | 8, for testing until IANA assigns one |
+| Cost Factor | 24 bits, sent as zero until BGP8x specifies them |
+| Route Numbers | 32 bits each, matched whole |
+| EtherType | 0x88B5 (IEEE 802 Local Experimental) until one is assigned |
+| 8-over-4 | the same packet inside an outer IPv4 header, protocol 253 |
+
+## draft-02: the 28-octet header (Section 5.1)
+
+With `ipv8lab --draft 02`. Per [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) Section 5.1.
 
 ## Header format
 

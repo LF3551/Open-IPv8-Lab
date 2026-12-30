@@ -10,9 +10,9 @@ import json
 import pytest
 from typer.testing import CliRunner
 
-from ipv8lab import shim
 from ipv8lab.address import IPv8Address
 from ipv8lab.cli.main import app
+from ipv8lab import draft, shim
 from ipv8lab.draft import DEFAULT_DRAFT, Draft, address_view_04, input_format
 from ipv8lab.dump import address_summary
 
@@ -26,8 +26,20 @@ def run(*args: str):
 
 
 class TestDraftModule:
-    def test_default_is_still_02(self):
-        assert DEFAULT_DRAFT is Draft.D02
+    def test_default_is_04(self):
+        assert DEFAULT_DRAFT is Draft.D04
+
+    def test_cli_without_option_or_environment_follows_04(self, monkeypatch):
+        monkeypatch.delenv("IPV8LAB_DRAFT", raising=False)
+        draft.set_current(draft.default_for_process())
+        result = run("addr", "parse", "64500-10.0.0.1")
+        assert result.exit_code == 0
+        assert "Route Number" in result.output and "Local Address" in result.output
+        assert "Route space" in result.output
+
+    def test_02_stays_available(self, monkeypatch):
+        monkeypatch.setenv("IPV8LAB_DRAFT", "02")
+        assert draft.default_for_process() is Draft.D02
 
     @pytest.mark.parametrize(
         ("text", "expected"),
@@ -57,7 +69,7 @@ class TestDraftModule:
 
 
 class TestAddrParse:
-    def test_default_output_is_unchanged(self):
+    def test_02_output_is_unchanged(self):
         result = run("addr", "parse", "64496.192.0.2.1")
         assert result.exit_code == 0
         assert "Full notation" in result.output and "0.0.251.240.192.0.2.1" in result.output
@@ -93,7 +105,7 @@ class TestAddrParse:
         result = run("addr", "parse", "255.255.255.255-10.0.0.1", "--draft", "04")
         assert "System route space" in result.output
 
-    def test_locator_input_with_default_draft(self):
+    def test_locator_input_under_02(self):
         result = run("addr", "parse", "64500-10.0.0.1")
         assert result.exit_code == 0
         assert "Locator <RN>-<LA> (draft-04)" in result.output
@@ -243,7 +255,7 @@ class TestPacketDraft04:
         result = run("packet", "parse", str(out), "--draft", "04")
         assert result.exit_code in (1, 2)
 
-    def test_default_build_is_still_the_02_header(self, tmp_path):
+    def test_02_build_is_the_02_header(self, tmp_path):
         out = tmp_path / "old.bin"
         result = run(
             "packet", "build", "--src", "64500.10.0.0.1", "--dst", "64501.10.0.0.2", "-o", str(out)

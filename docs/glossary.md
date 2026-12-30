@@ -2,9 +2,23 @@
 
 # Glossary
 
-Key terms and abbreviations used in Open-IPv8-Lab and [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html).
+Key terms and abbreviations used in Open-IPv8-Lab, [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (the default) and [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html).
 
-## Addressing
+## draft-04
+
+| Term | Definition |
+|------|-----------|
+| **Route Number (RN)** | The upper 32 bits of an IPv8 address; selects the routing table and is always matched whole. Replaces the -02 "ASN prefix" |
+| **Local Address (LA)** | The lower 32 bits: an IPv4 address inside the Route Number |
+| **Locator** | The canonical notation `<RN>-<LA>`, e.g. `64500-10.0.0.1`; RN 0 is the IPv4 Internet |
+| **Route space** | Public, private (127.r.r.r), scoped (222.r.r.r), Route Connect (201.r.r.r) or system (224, 255); routes never cross between spaces |
+| **Shim** | The 12 octets in front of an unchanged IPv4 packet: Version, Cost Factor, Source and Destination RN |
+| **8-over-4** | The IPv8 packet inside an outer IPv4 header (protocol 253) across an IPv4-only span; not a tunnel |
+| **Zone Server** | The Provider Edge of an operator's Route Numbers, run as an even/odd pair: XLATE8, DHCP8, DNS8, OAuth8, ACL8 |
+| **Handle** | An address from 198.18.0.0/15 that DNS8 binds for an IPv4-only client to reach another Route Number |
+| **Sun Tzu** | BGP8x trust verification of the Cost Factor a neighbour advertises |
+
+## Addressing (draft-02)
 
 | Term | Definition |
 |------|-----------|
@@ -16,7 +30,7 @@ Key terms and abbreviations used in Open-IPv8-Lab and [draft-thain-ipv8-02](http
 | **Routing prefix** | 4-octet representation of ASN used in routing tables |
 | **Address class** | Classification per §4: unicast, multicast, broadcast, RINE, internal zone, interop |
 
-## Routing & Transport
+## Routing & Transport (draft-02)
 
 | Term | Definition |
 |------|-----------|

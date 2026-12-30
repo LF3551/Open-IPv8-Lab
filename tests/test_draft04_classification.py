@@ -60,7 +60,8 @@ class TestCurrentDraft:
             ("4", Draft.D04),
             ("draft-04", Draft.D04),
             (" 02 ", Draft.D02),
-            ("", Draft.D02),
+            ("2", Draft.D02),
+            ("", Draft.D04),  # empty: the default
         ],
     )
     def test_environment(self, monkeypatch, value, expected):
@@ -69,7 +70,7 @@ class TestCurrentDraft:
 
     def test_environment_unset(self, monkeypatch):
         monkeypatch.delenv(draft.ENV_VAR, raising=False)
-        assert draft.default_for_process() is Draft.D02
+        assert draft.default_for_process() is Draft.D04
 
     def test_bad_environment(self, monkeypatch):
         monkeypatch.setenv(draft.ENV_VAR, "03")

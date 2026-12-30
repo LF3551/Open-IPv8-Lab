@@ -2,6 +2,10 @@
 
 # Overview
 
+!!! note "draft-02"
+    This page describes the draft-thain-ipv8-02 behaviour, available with `ipv8lab --draft 02`.
+    The toolkit follows draft-thain-ipv8-04 by default: see [draft-04](draft-04.md).
+
 Open-IPv8-Lab is an experimental userspace toolkit implementing [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) — the Internet Protocol Version 8 specification.
 
 ## Why IPv8? — Comparison with IPv4 and IPv6

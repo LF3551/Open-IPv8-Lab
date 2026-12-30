@@ -37,6 +37,7 @@ theme:
 
 nav:
   - Home: index.md
+  - draft-04: draft-04.md
   - Overview: overview.md
   - Architecture: architecture.md
   - CLI Reference: cli-reference.md

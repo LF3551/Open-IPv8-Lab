@@ -10,13 +10,13 @@
 [![PyPI](https://img.shields.io/pypi/v/open-ipv8-lab.svg)](https://pypi.org/project/open-ipv8-lab/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20201237.svg)](https://doi.org/10.5281/zenodo.20201237)
 
-Experimental userspace toolkit implementing [draft-thain-ipv8-02](https://www.ietf.org/archive/id/draft-thain-ipv8-02.html) — the Internet Protocol Version 8 specification.
+Experimental userspace toolkit implementing [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) — the Internet Protocol Version 8 specification — and its companion drafts support8, zoneserver and routing-protocols.
 
 !!! note "Educational project"
     Not an official IPv8 implementation, not production networking software.
 
-!!! warning "Spec revision"
-    This release follows draft-thain-ipv8-02. The current revision is [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026), which the maintainer of this project has co-authored since -03. Revisions -03 and -04 change the wire format (a 12-octet shim in front of an unchanged IPv4 packet replaces the 28-octet header), the canonical address notation (`<RN>-<LA>`) and the reserved blocks (RINE moves to `200.r.r.r`, `222` becomes scoped Route Numbers), and they deprecate WHOIS8. Output from this toolkit therefore matches -02, not the current draft. Moving the core to -04 is on the [roadmap](roadmap.md#next-draft-thain-ipv8-04).
+!!! info "Spec revision"
+    Since 0.20.0 the toolkit follows [draft-thain-ipv8-04](https://datatracker.ietf.org/doc/draft-thain-ipv8/) (December 2026) by default; the maintainer of this project has co-authored the draft since -03. The -02 behaviour of earlier releases stays available with `ipv8lab --draft 02` or `IPV8LAB_DRAFT=02`. See [draft-04](draft-04.md).
 
 Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF3551)).
 
@@ -27,14 +27,17 @@ Created and maintained by **Aleksei Aleinikov** ([@LF3551](https://github.com/LF
 ```bash
 pip install open-ipv8-lab
 
-# Parse an IPv8 address
-ipv8lab addr parse 64496.192.0.2.1
+# Parse an IPv8 address: <Route Number>-<Local Address>
+ipv8lab addr parse 64496-192.0.2.1
 
-# Build a packet
-ipv8lab packet build --src 64496.192.0.2.1 --dst 64497.198.51.100.7 --payload "hello"
+# Build a packet: the 12-octet shim in front of an IPv4 packet
+ipv8lab packet build --src 64496-192.0.2.1 --dst 64497-198.51.100.7 --payload "hello"
 
-# Routing simulation
-ipv8lab route simulate --config examples/two_asn_demo.yaml
+# traceroute8 with the RN-change, scoped-link and RINE markers
+ipv8lab traceroute support8
+
+# The -02 behaviour of earlier releases
+ipv8lab --draft 02 addr parse 64496.192.0.2.1
 ```
 
 See [Examples](examples.md) for 10 step-by-step walkthroughs.
@@ -43,14 +46,17 @@ See [Examples](examples.md) for 10 step-by-step walkthroughs.
 
 ## Features at a Glance
 
-- **Core Protocol Stack** — 64-bit addressing, 28-byte header, fragmentation, two-tier routing, ICMPv8
+- **draft-04** — the `<RN>-<LA>` locator, the 12-octet shim and 8-over-4, route spaces, ARP8, ICMPv8, Route8, ACL8, DNS8
+- **Zone Server (zoneserver-00)** — XLATE8, the even/odd pair, DHCP8, OAuth8 with EdDSA tokens, configuration, WireGuard tunnels
+- **Routing (routing-protocols-00)** — BGP8 (VPNv4, native NLRI8, community form), OSPF8, IS-IS8, BGP8x with Sun Tzu
+- **From draft-02** (`--draft 02`) — 64-bit addressing, 28-byte header, fragmentation, two-tier routing, ICMPv8
 - **Zone Server** — OAuth8, ACL8, DHCP8, multi-zone simulation, mTLS
 - **Routing & Traffic** — BGP8, Cost Factor, XLATE8, NAT8, CGNAT, ARP8
 - **Security** — RINE prefix protection, interior link protection, prefix enforcement
 - **Companion Protocols** — WHOIS8, NetLog8, OSPF8, IS-IS8, WiFi8, SNMPv8
 - **Tooling** — PCAP export, traceroute8, fuzzer, TUI dashboard, benchmarks
 
-Browse the full [CLI Reference](cli-reference.md) for all 35 commands.
+Browse the full [CLI Reference](cli-reference.md) for all 36 commands, and [draft-04](draft-04.md) for the module map.
 
 ---
 

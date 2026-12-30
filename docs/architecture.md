@@ -2,6 +2,10 @@
 
 # Architecture
 
+!!! note "draft-02"
+    This page describes the draft-thain-ipv8-02 behaviour, available with `ipv8lab --draft 02`.
+    The toolkit follows draft-thain-ipv8-04 by default: see [draft-04](draft-04.md).
+
 ## Design Principles
 
 1. **Spec-driven** — every module maps to a section in draft-thain-ipv8-02 or a companion draft
