@@ -43,7 +43,7 @@ class A8Pair:
     odd: IPv8Address
 
     def to_dict(self) -> dict[str, str]:
-        return {"even": self.even.full_notation, "odd": self.odd.full_notation}
+        return {"even": str(self.even), "odd": str(self.odd)}
 
 
 def make_a8_pair(asn: int, host_base: str) -> A8Pair:

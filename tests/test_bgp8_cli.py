@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import json
 
+from ipv8lab.dump import canonical_text
+
 from typer.testing import CliRunner
 
 from ipv8lab.cli import bgp8_cli
@@ -111,7 +113,7 @@ class TestAdvertise:
         assert result.exit_code == 0
         data = json.loads(result.output)
         assert data["accepted"] is True
-        assert data["prefix"] == "64497.0.0.0.0/8"
+        assert data["prefix"] == canonical_text("64497.0.0.0.0/8")  # 64497-0.0.0.0/8 under -04
         assert data["rib_size"] == 1
 
     def test_advertise_with_as_path(self) -> None:

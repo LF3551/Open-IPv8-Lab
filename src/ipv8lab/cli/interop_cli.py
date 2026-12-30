@@ -18,6 +18,8 @@ from ipv8lab.interop import (
     validate_interop_isolation,
 )
 
+from ipv8lab.cli._output import canonical_echo
+
 app = typer.Typer(no_args_is_help=True)
 
 
@@ -56,10 +58,10 @@ def init(
         "interop_prefix": INTEROP_PREFIX,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Bridge initialised: {a_name} ({a_prefix}) ↔ {b_name} ({b_prefix})")
-        typer.echo(f"Interop prefix: {INTEROP_PREFIX}")
+        canonical_echo(f"Bridge initialised: {a_name} ({a_prefix}) ↔ {b_name} ({b_prefix})")
+        canonical_echo(f"Interop prefix: {INTEROP_PREFIX}")
 
 
 @app.command()
@@ -81,9 +83,9 @@ def expose(
         "port": port,
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"{engine.company_name}: {entry.internal_address} → {entry.interop_address} :{port}")
+        canonical_echo(f"{engine.company_name}: {entry.internal_address} → {entry.interop_address} :{port}")
 
 
 @app.command()
@@ -97,13 +99,13 @@ def send(
     bridge = _ensure_bridge()
     flow = bridge.send(from_company, src, dst_host)
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {"step": e.step, "src": e.src, "dst": e.dst, "note": e.note}
             for e in flow
         ]))
     else:
         for e in flow:
-            typer.echo(f"[{e.step}] {e.src} → {e.dst}  ({e.note})")
+            canonical_echo(f"[{e.step}] {e.src} → {e.dst}  ({e.note})")
 
 
 @app.command()
@@ -116,16 +118,16 @@ def table(
     engine = bridge.engine_a if company.upper() == "A" else bridge.engine_b
     entries = engine.entries()
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {"internal": e.internal_address, "interop": e.interop_address, "port": e.internal_port}
             for e in entries
         ]))
     else:
         if not entries:
-            typer.echo(f"{engine.company_name}: no interop mappings.")
+            canonical_echo(f"{engine.company_name}: no interop mappings.")
             return
         for e in entries:
-            typer.echo(f"{e.internal_address} ↔ {e.interop_address} :{e.internal_port}")
+            canonical_echo(f"{e.internal_address} ↔ {e.interop_address} :{e.internal_port}")
 
 
 @app.command()
@@ -137,13 +139,13 @@ def validate(
     violations = validate_interop_isolation(bridge)
     d = {"ok": len(violations) == 0, "violations": violations}
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
         if not violations:
-            typer.echo("Isolation OK — no address leaks.")
+            canonical_echo("Isolation OK — no address leaks.")
         else:
             for v in violations:
-                typer.echo(f"VIOLATION: {v}")
+                canonical_echo(f"VIOLATION: {v}")
 
 
 @app.command()
@@ -154,16 +156,16 @@ def events(
     bridge = _ensure_bridge()
     evts = bridge.events
     if as_json:
-        typer.echo(json.dumps([
+        canonical_echo(json.dumps([
             {"step": e.step, "src": e.src, "dst": e.dst, "note": e.note}
             for e in evts
         ]))
     else:
         if not evts:
-            typer.echo("No events yet.")
+            canonical_echo("No events yet.")
             return
         for e in evts:
-            typer.echo(f"[{e.step}] {e.src} → {e.dst}  ({e.note})")
+            canonical_echo(f"[{e.step}] {e.src} → {e.dst}  ({e.note})")
 
 
 @app.command()
@@ -175,9 +177,9 @@ def check(
     result = is_interop_prefix(address)
     d = {"address": address, "is_interop": result, "interop_prefix": INTEROP_PREFIX}
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"{address}: {'interop prefix' if result else 'not interop prefix'}")
+        canonical_echo(f"{address}: {'interop prefix' if result else 'not interop prefix'}")
 
 
 @app.command()
@@ -201,12 +203,12 @@ def status(
         "events": len(bridge.events),
     }
     if as_json:
-        typer.echo(json.dumps(d))
+        canonical_echo(json.dumps(d))
     else:
-        typer.echo(f"Company A: {bridge.engine_a.company_name} ({bridge.engine_a.internal_prefix}) — {bridge.engine_a.size} mappings")
-        typer.echo(f"Company B: {bridge.engine_b.company_name} ({bridge.engine_b.internal_prefix}) — {bridge.engine_b.size} mappings")
-        typer.echo(f"Interop prefix: {INTEROP_PREFIX}")
-        typer.echo(f"Events: {len(bridge.events)}")
+        canonical_echo(f"Company A: {bridge.engine_a.company_name} ({bridge.engine_a.internal_prefix}) — {bridge.engine_a.size} mappings")
+        canonical_echo(f"Company B: {bridge.engine_b.company_name} ({bridge.engine_b.internal_prefix}) — {bridge.engine_b.size} mappings")
+        canonical_echo(f"Interop prefix: {INTEROP_PREFIX}")
+        canonical_echo(f"Events: {len(bridge.events)}")
 
 
 @app.command()
@@ -229,16 +231,16 @@ def demo(
     violations = validate_interop_isolation(_bridge)
 
     if as_json:
-        typer.echo(json.dumps({
+        canonical_echo(json.dumps({
             "a_to_b": [{"step": e.step, "src": e.src, "dst": e.dst, "note": e.note} for e in flow_ab],
             "b_to_a": [{"step": e.step, "src": e.src, "dst": e.dst, "note": e.note} for e in flow_ba],
             "isolation_ok": len(violations) == 0,
         }))
     else:
-        typer.echo("=== Acme-Corp → Globex-Inc ===")
+        canonical_echo("=== Acme-Corp → Globex-Inc ===")
         for e in flow_ab:
-            typer.echo(f"  [{e.step}] {e.src} → {e.dst}")
-        typer.echo("=== Globex-Inc → Acme-Corp ===")
+            canonical_echo(f"  [{e.step}] {e.src} → {e.dst}")
+        canonical_echo("=== Globex-Inc → Acme-Corp ===")
         for e in flow_ba:
-            typer.echo(f"  [{e.step}] {e.src} → {e.dst}")
-        typer.echo(f"Isolation: {'OK' if not violations else 'VIOLATIONS FOUND'}")
+            canonical_echo(f"  [{e.step}] {e.src} → {e.dst}")
+        canonical_echo(f"Isolation: {'OK' if not violations else 'VIOLATIONS FOUND'}")

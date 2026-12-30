@@ -40,14 +40,14 @@ def generate(
             {
                 "link_id": lk.link_id,
                 "label": lk.label,
-                "side_a": lk.side_a.full_notation,
-                "side_b": lk.side_b.full_notation,
+                "side_a": str(lk.side_a),
+                "side_b": str(lk.side_b),
             }
             for lk in links
         ]))
     else:
         for lk in links:
-            typer.echo(f"Link {lk.link_id}: {lk.side_a.full_notation} ↔ {lk.side_b.full_notation}")
+            typer.echo(f"Link {lk.link_id}: {str(lk.side_a)} ↔ {str(lk.side_b)}")
 
 
 @app.command(name="validate")

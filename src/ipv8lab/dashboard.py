@@ -83,7 +83,7 @@ async function load() {
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
-        <h3>${n.name}<span class="badge">${n.address.asn_notation}</span></h3>
+        <h3>${n.name}<span class="badge">${n.address.display}</span></h3>
         <div class="field"><span class="label">Full:</span><span class="value">${n.address.full_notation}</span></div>
         <div class="field"><span class="label">Routes:</span><span class="value">${n.route_count}</span></div>
         <div class="field"><span class="label">Inbox:</span><span class="value">${n.inbox_count}</span></div>

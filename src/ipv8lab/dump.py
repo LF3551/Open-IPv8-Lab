@@ -5,7 +5,34 @@
 
 from __future__ import annotations
 
+import re
+
+from ipv8lab import draft
+from ipv8lab.address import IPv8Address
+from ipv8lab.errors import IPv8LabError
 from ipv8lab.packet import IPv8Packet
+
+# A -02 address written out: eight dotted octets, or ASN dot notation (ASN.a.b.c.d); optional /len.
+_ADDRESS_02 = re.compile(
+    r"(?<![\w.-])((?:\d{1,3}\.){7}\d{1,3}|\d{1,10}(?:\.\d{1,3}){4})(/\d{1,2})?(?![\w.])"
+)
+
+
+def canonical(text: str) -> str:
+    """One address (with an optional /len) as the current revision writes it; anything else unchanged."""
+    address, slash, length = text.partition("/")
+    try:
+        rendered = str(IPv8Address.parse(address))
+    except (IPv8LabError, ValueError):
+        return text
+    return f"{rendered}/{length}" if slash else rendered
+
+
+def canonical_text(text: str) -> str:
+    """Rewrite the -02 addresses in *text* to the locator under -04 (draft-04 Section 3: emit it)."""
+    if not draft.is_04():
+        return text
+    return _ADDRESS_02.sub(lambda m: canonical(m.group(1) + (m.group(2) or "")), text)
 
 
 def hexdump(data: bytes, width: int = 16) -> str:
@@ -26,9 +53,9 @@ def packet_summary(pkt: IPv8Packet) -> dict:
         "ttl": pkt.ttl,
         "protocol": pkt.protocol,
         "flags": pkt.flags,
-        "src": pkt.src.full_notation,
+        "src": str(pkt.src),
         "src_asn": pkt.src.asn,
-        "dst": pkt.dst.full_notation,
+        "dst": str(pkt.dst),
         "dst_asn": pkt.dst.asn,
         "payload_length": len(pkt.payload),
         "checksum": f"0x{pkt.checksum:08X}",
@@ -51,6 +78,8 @@ def address_summary(addr_str: str) -> dict:
         "routing_prefix": addr.prefix_str,
         "host_part": addr.host_str,
         "full_notation": addr.full_notation,
+        "locator": addr.locator,
+        "display": str(addr),  # what the current revision emits
     }
     if addr.is_ipv4_compatible():
         result["type"] = "IPv4-compatible"
