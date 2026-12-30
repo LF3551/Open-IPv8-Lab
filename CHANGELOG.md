@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-30
+
+Follows draft-thain-ipv8-04 and its companion drafts (support8-00, zoneserver-00,
+routing-protocols-00) by default. The -02 behaviour stays available with `--draft 02`.
+
 ### Changed
 - `--help` defaults and examples are locators (`frag`, `pcap write`, `socket`, `xlate8`, `interop`,
   `bgp8 advertise` showed -02 notations); a test checks the help of every group and subcommand.

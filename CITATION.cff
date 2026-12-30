@@ -11,8 +11,8 @@ authors:
 repository-code: "https://github.com/LF3551/Open-IPv8-Lab"
 url: "https://www.alekseialeinikov.com"
 license: Apache-2.0
-version: 0.13.0
-date-released: "2026-05-17"
+version: 0.20.0
+date-released: "2026-12-30"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.20201237"
@@ -23,4 +23,5 @@ keywords:
   - userspace-networking
   - routing-simulator
   - protocol-research
+  - draft-thain-ipv8-04
   - draft-thain-ipv8-02
