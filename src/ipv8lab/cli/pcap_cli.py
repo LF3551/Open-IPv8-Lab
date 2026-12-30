@@ -294,7 +294,7 @@ def run_demo(
         for i, p in enumerate(demo, 1):
             canonical_print(console, f"  #{i} {p.description}")
         canonical_print(console, f"\n[green]✓[/green] {stats.packets} packets → {output} ({stats.file_size} bytes)")
-        canonical_print(console, "Open with: wireshark -X lua_script:ipv8_04.lua " + output)
+        canonical_print(console, "Open with: wireshark -X lua_script:ipv8_dissector_04.lua " + output)
         return
 
     writer = PcapWriter()

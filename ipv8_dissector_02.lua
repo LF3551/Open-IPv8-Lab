@@ -72,6 +72,7 @@ function ipv8.dissector(buffer, pinfo, tree)
     )
 end
 
--- Register for DLT_USER0 (147)
+-- The capture's link type is DLT_USER0 (147); Wireshark maps it to the wiretap
+-- encapsulation USER0 (45), and wtap_encap is keyed by the latter
 local wtap = DissectorTable.get("wtap_encap")
-wtap:add(147, ipv8)
+wtap:add(wtap_encaps and wtap_encaps.USER0 or 45, ipv8)

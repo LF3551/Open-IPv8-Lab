@@ -65,12 +65,15 @@ ipv8lab pcap inspect demo.pcap
 ipv8lab pcap write w04.pcap --src 64500-10.0.0.1 --dst 222.0.0.1-10.1.1.1 -n 3
 ipv8lab capture demo -o trace.iv8cap
 ipv8lab pcap export trace.iv8cap trace.pcap
-ipv8lab pcap dissector -o ipv8_dissector.lua
+ipv8lab pcap dissector -o ipv8_dissector_04.lua
 ```
 
 ```
-wireshark -X lua_script:ipv8_dissector.lua demo.pcap
+wireshark -X lua_script:ipv8_dissector_04.lua demo.pcap
 ```
+
+The repository root has these two files ready to open, and the -02 pair (`demo_02.pcap`,
+`ipv8_dissector_02.lua`, link type DLT_USER0) written by the same commands with `--draft 02`.
 
 ## Web dashboard
 

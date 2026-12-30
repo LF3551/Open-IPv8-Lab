@@ -505,7 +505,7 @@ link]
 
 ```bash
 ipv8lab pcap demo -o demo.pcap
-ipv8lab pcap dissector -o ipv8_dissector.lua
+ipv8lab pcap dissector -o ipv8_dissector_04.lua
 ```
 
 ```text
@@ -519,10 +519,10 @@ PCAP Demo (draft-04)
   #6 8-over-4 across an IPv4-only path: 64496-10.0.1.1 -> 64499-10.0.1.42
 
 ✓ 6 packets → demo.pcap (554 bytes)
-Open with: wireshark -X lua_script:ipv8_04.lua demo.pcap
+Open with: wireshark -X lua_script:ipv8_dissector_04.lua demo.pcap
 
-$ ipv8lab pcap dissector -o ipv8_dissector.lua
-✓ Dissector written to ipv8_dissector.lua
+$ ipv8lab pcap dissector -o ipv8_dissector_04.lua
+✓ Dissector written to ipv8_dissector_04.lua
 ```
 
 ## 10. Trust state
