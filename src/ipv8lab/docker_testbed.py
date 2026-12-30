@@ -12,8 +12,8 @@ route table, and optional services (router, NAT, flow collector, etc.).
 Usage::
 
     tb = Testbed(name="demo")
-    tb.add_node(NodeSpec(name="r1", address="64496.10.0.1.1", role=NodeRole.ROUTER))
-    tb.add_node(NodeSpec(name="h1", address="64496.10.0.1.10", role=NodeRole.HOST,
+    tb.add_node(NodeSpec(name="r1", address="64496-10.0.1.1", role=NodeRole.ROUTER))
+    tb.add_node(NodeSpec(name="h1", address="64496-10.0.1.10", role=NodeRole.HOST,
                          gateway="r1"))
     tb.add_link("r1", "h1", network="10.0.1.0/24")
     compose = tb.generate_compose()
@@ -27,6 +27,8 @@ from enum import Enum
 from pathlib import Path
 
 import yaml
+
+from ipv8lab import draft as _draft
 
 
 # ---------------------------------------------------------------------------
@@ -47,6 +49,12 @@ class NodeRole(str, Enum):
 # Node specification
 # ---------------------------------------------------------------------------
 
+
+
+
+def _address(rn: int, la: str) -> str:
+    """A node address as the revision writes it: <RN>-<LA>, or ASN dot notation under -02."""
+    return f"{rn}-{la}" if _draft.is_04() else f"{rn}.{la}"
 
 @dataclass(slots=True)
 class NodeSpec:
@@ -176,12 +184,12 @@ def build_two_asn_topology(
     # Border routers
     r1 = NodeSpec(
         name=f"r1-as{asn_a}",
-        address=f"{asn_a}.10.0.1.1",
+        address=_address(asn_a, "10.0.1.1"),
         role=NodeRole.ROUTER,
     )
     r2 = NodeSpec(
         name=f"r2-as{asn_b}",
-        address=f"{asn_b}.10.0.1.1",
+        address=_address(asn_b, "10.0.1.1"),
         role=NodeRole.ROUTER,
     )
     nodes.extend([r1, r2])
@@ -197,13 +205,13 @@ def build_two_asn_topology(
     for i in range(1, hosts_per_asn + 1):
         h_a = NodeSpec(
             name=f"h{i}-as{asn_a}",
-            address=f"{asn_a}.10.0.1.{10 + i}",
+            address=_address(asn_a, f"10.0.1.{10 + i}"),
             role=NodeRole.HOST,
             gateway=r1.name,
         )
         h_b = NodeSpec(
             name=f"h{i}-as{asn_b}",
-            address=f"{asn_b}.10.0.1.{10 + i}",
+            address=_address(asn_b, f"10.0.1.{10 + i}"),
             role=NodeRole.HOST,
             gateway=r2.name,
         )
@@ -233,7 +241,7 @@ def build_star_topology(
 
     core = NodeSpec(
         name=center_name,
-        address=f"{center_asn}.10.0.0.1",
+        address=_address(center_asn, "10.0.0.1"),
         role=NodeRole.ROUTER,
     )
     nodes.append(core)
@@ -241,7 +249,7 @@ def build_star_topology(
     for i in range(1, spoke_count + 1):
         host = NodeSpec(
             name=f"spoke-{i}",
-            address=f"{center_asn}.10.0.{i}.10",
+            address=_address(center_asn, f"10.0.{i}.10"),
             role=NodeRole.HOST,
             gateway=center_name,
         )
@@ -266,7 +274,7 @@ def build_mesh_topology(
     for i in range(1, node_count + 1):
         r = NodeSpec(
             name=f"mesh-{i}",
-            address=f"{asn}.10.0.{i}.1",
+            address=_address(asn, f"10.0.{i}.1"),
             role=NodeRole.ROUTER,
         )
         nodes.append(r)

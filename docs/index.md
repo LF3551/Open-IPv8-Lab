@@ -46,15 +46,12 @@ See [Examples](examples.md) for 10 step-by-step walkthroughs.
 
 ## Features at a Glance
 
-- **draft-04** — the `<RN>-<LA>` locator, the 12-octet shim and 8-over-4, route spaces, ARP8, ICMPv8, Route8, ACL8, DNS8
-- **Zone Server (zoneserver-00)** — XLATE8, the even/odd pair, DHCP8, OAuth8 with EdDSA tokens, configuration, WireGuard tunnels
-- **Routing (routing-protocols-00)** — BGP8 (VPNv4, native NLRI8, community form), OSPF8, IS-IS8, BGP8x with Sun Tzu
-- **From draft-02** (`--draft 02`) — 64-bit addressing, 28-byte header, fragmentation, two-tier routing, ICMPv8
-- **Zone Server** — OAuth8, ACL8, DHCP8, multi-zone simulation, mTLS
-- **Routing & Traffic** — BGP8, Cost Factor, XLATE8, NAT8, CGNAT, ARP8
-- **Security** — RINE prefix protection, interior link protection, prefix enforcement
-- **Companion Protocols** — WHOIS8, NetLog8, OSPF8, IS-IS8, WiFi8, SNMPv8
-- **Tooling** — PCAP export, traceroute8, fuzzer, TUI dashboard, benchmarks
+- **draft-04**: the `<RN>-<LA>` locator, the 12-octet shim and 8-over-4, route spaces, the trust-state pattern
+- **support8-00**: ARP8, ICMPv8 and traceroute8, Route8, pseudowires, ACL8, DNS8
+- **zoneserver-00**: XLATE8, the even/odd pair, DHCP8 admission with OAuth8 (EdDSA), the DNS8 server, configuration, WireGuard tunnels
+- **routing-protocols-00**: BGP8 (VPNv4, native NLRI8, the community form), OSPF8, IS-IS8, BGP8x with the Cost Factor and Sun Tzu
+- **Tooling**: Wireshark captures and dissector, a routing simulator, UDP transport, a fuzzer, a TUI and a web dashboard, a Docker testbed
+- **draft-02** (`--draft 02`): the 28-octet header, two-tier routing, the -02 Zone Server, WHOIS8 and the other features -04 removed or replaced
 
 Browse the full [CLI Reference](cli-reference.md) for all 43 commands, and [draft-04](draft-04.md) for the module map.
 

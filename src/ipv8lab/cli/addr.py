@@ -90,8 +90,8 @@ def _show_address_04(text: str, addr: IPv8Address, *, as_json: bool, asn_simplif
 
 
 @app.command("encode-asn")
-def encode_asn(asn: int = typer.Argument(help="ASN value (0-4294967295).")) -> None:
-    """Convert an ASN to its 4-octet routing prefix."""
+def encode_asn(asn: int = typer.Argument(help="A Route Number or ASN, 0-4294967295.")) -> None:
+    """Write a Route Number (an ASN) in dotted form: 64496 is 0.0.251.240."""
     try:
         prefix = asn_to_prefix_str(asn)
     except IPv8LabError as exc:
@@ -101,16 +101,27 @@ def encode_asn(asn: int = typer.Argument(help="ASN value (0-4294967295).")) -> N
     table = Table(show_header=False, box=None, pad_edge=False)
     table.add_column(style="bold cyan", min_width=20)
     table.add_column()
-    table.add_row("ASN", str(asn))
-    table.add_row("Routing prefix", prefix)
+    _rn_rows(table, asn, prefix, asn_first=True)
     canonical_print(console, table)
+
+
+def _rn_rows(table: Table, asn: int, dotted: str, *, asn_first: bool) -> None:
+    """-04 calls the upper half a Route Number; -02 had an ASN and its routing prefix."""
+    from ipv8lab import draft
+
+    if draft.is_04():
+        table.add_row("Route Number", f"{asn} = {dotted}")
+        return
+    rows = [("ASN", str(asn)), ("Routing prefix", dotted)]
+    for row in rows if asn_first else reversed(rows):
+        table.add_row(*row)
 
 
 @app.command("decode-prefix")
 def decode_prefix(
-    prefix: str = typer.Argument(help="4-octet routing prefix (e.g. 0.0.251.240)."),
+    prefix: str = typer.Argument(help="A Route Number in dotted form, e.g. 0.0.251.240."),
 ) -> None:
-    """Convert a 4-octet routing prefix back to an ASN."""
+    """Read a Route Number written in dotted form: 0.0.251.240 is 64496."""
     try:
         asn = prefix_str_to_asn(prefix)
     except (IPv8LabError, ValueError) as exc:
@@ -120,6 +131,5 @@ def decode_prefix(
     table = Table(show_header=False, box=None, pad_edge=False)
     table.add_column(style="bold cyan", min_width=20)
     table.add_column()
-    table.add_row("Routing prefix", prefix)
-    table.add_row("ASN", str(asn))
+    _rn_rows(table, asn, prefix, asn_first=False)
     canonical_print(console, table)

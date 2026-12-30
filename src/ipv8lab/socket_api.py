@@ -1,7 +1,7 @@
 # Copyright 2026 Aleksei Aleinikov
 # SPDX-License-Identifier: Apache-2.0
 
-"""Socket API Compatibility mock per draft-thain-ipv8-02 Section 6.2.
+"""Socket API compatibility mock: AF_INET8 = 46 (draft-thain-ipv8-04 Section 7.6).
 
 Provides AF_INET8, sockaddr_in8, and a mock IPv8 socket that
 transparently handles r.r.r.r prefix management for legacy AF_INET
@@ -32,18 +32,18 @@ class SocketType(IntEnum):
 
 
 # ---------------------------------------------------------------------------
-# sockaddr_in8 — Section 6.2
+# sockaddr_in8: the field layout is implementation guidance, not part of -04
 # ---------------------------------------------------------------------------
 
 @dataclass(frozen=True, slots=True)
 class SockaddrIn8:
-    """``struct sockaddr_in8`` per Section 6.2.
+    """``struct sockaddr_in8``.
 
     Fields:
         sin8_family: AF_INET8 (46)
         sin8_port:   port number (0-65535)
-        sin8_asn:    r.r.r.r ASN prefix as uint32
-        sin8_addr:   n.n.n.n host address as dotted-quad string
+        sin8_asn:    the Route Number as uint32
+        sin8_addr:   the Local Address as a dotted-quad string
     """
 
     sin8_family: int = AF_INET8
@@ -114,7 +114,7 @@ class CompatLayer:
     _xlate_table: dict[str, int] = field(default_factory=dict)
 
     def register_dns8(self, host: str, asn: int) -> None:
-        """Simulate DNS8 A8 record: map *host* → ASN prefix."""
+        """Simulate a DNS8 A8 record: map *host* to a Route Number."""
         self._xlate_table[host] = asn
 
     def resolve(self, host: str) -> int:
