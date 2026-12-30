@@ -3,6 +3,6 @@
 
 """CLI entry point: python -m ipv8lab."""
 
-from ipv8lab.cli.main import app
+from ipv8lab.cli.main import run
 
-app()
+run()

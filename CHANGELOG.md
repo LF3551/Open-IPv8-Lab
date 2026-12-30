@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Stateful command groups lost their state between invocations, so documented sequences such as
+  `nat8 init` then `nat8 add-static`, or `whois8 register` then `whois8 lookup`, could not work.
+  The state of 20 groups is now kept in `$IPV8LAB_STATE_DIR` (default `~/.ipv8lab/state`);
+  `ipv8lab state show` and `ipv8lab state reset [group]` manage it.
+- An IPv8 Lab error (a bad address, packet or prefix) escaped as a traceback from commands that
+  caught only `ValueError`; the `ipv8lab` entry point now prints it as one `Error:` line and exits
+  with 1.
+
 ### Changed
 - The README demo GIFs show draft-04 output and are generated from real runs by
   `scripts/make_demo_gifs.py` (the earlier ones showed -02 notations and could not be

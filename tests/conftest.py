@@ -34,6 +34,7 @@ def _start_every_test_on_one_revision(monkeypatch, request):
     environment would change what the tests see.
     """
     monkeypatch.delenv(draft.ENV_VAR, raising=False)
+    monkeypatch.setenv("IPV8LAB_STATE_DIR", str(request.getfixturevalue("tmp_path") / "ipv8lab-state"))
     revision = draft.Draft(request.config.getoption("--draft"))
     if request.node.get_closest_marker("draft02"):
         revision = draft.Draft.D02  # the test picks its revisions itself
